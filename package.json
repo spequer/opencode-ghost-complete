@@ -1,0 +1,50 @@
+{
+  "name": "opencode-ghost-complete",
+  "version": "0.1.0",
+  "description": "Native inline ghost-text prompt autocomplete and multi-candidate cycling for OpenCode Desktop and Web GUI",
+  "license": "MIT",
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "autocomplete",
+    "ghost-text",
+    "inline-completion",
+    "gui"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/<owner>/opencode-ghost-complete.git"
+  },
+  "homepage": "https://github.com/<owner>/opencode-ghost-complete#readme",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "type": "module",
+  "exports": {
+    "./gui-experimental": "./dist/gui-experimental.cjs"
+  },
+  "files": [
+    "dist/gui-experimental.cjs",
+    "LICENSE",
+    "README.md"
+  ],
+  "peerDependencies": {
+    "@opencode/plugin": ">=2.5.1"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "check": "npm run typecheck && npm run build && npm run test"
+  },
+  "devDependencies": {
+    "@opencode/client": "^2.5.1",
+    "@opencode/plugin": "^2.5.1",
+    "@types/node": "^22.0.0",
+    "esbuild": "^0.25.0",
+    "jsdom": "^26.0.0",
+    "solid-js": "^1.9.5",
+    "typescript": "^5.8.0",
+    "vitest": "^3.1.0"
+  }
+}
