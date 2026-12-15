@@ -2,23 +2,37 @@
 
 Native inline ghost-text prompt autocomplete + Vim-style multi-candidate cycling (`Ctrl+N` / `Ctrl+P` + `Tab`) for **OpenCode Desktop & Web GUI**.
 
-Unlike generic external autocomplete tools, `opencode-ghost-complete` runs natively as an OpenCode V2 GUI plugin (`./gui-experimental`): **zero external endpoints or API keys to configure**. It reads the active session's synced context directly from OpenCode's reactive store and generates completions through the **same OpenCode server & provider route** (`session.generate` / `generate.text`) — working seamlessly across both local workspaces and Remote SSH servers.
-
-> **Status:** Architecture & implementation plan finalized — see [`PLAN.md`](./PLAN.md).
+Unlike generic external autocomplete tools, `opencode-ghost-complete` runs natively as an OpenCode V2 GUI plugin (`./gui-experimental`): **zero external endpoints or API keys to configure**. It reads the active session's synced context directly from OpenCode's reactive store and generates completions through the **same OpenCode server & provider route** (`session.generate` / `experimental.generate.text`) — working seamlessly across both local workspaces and Remote SSH servers.
 
 ## Highlights
 
 - **Zero-Config OpenCode-Native Routing:** Directly reuses the active session's `ServerRef` (`server.data` + `server.client`) — automatically inherits OpenCode's providers, prompt prefix cache, and Remote SSH connections, with smart throttling for subprocess providers (`acp-*`, `claude-agent`) and optional fast-model override.
 - **Turn-End & Mid-Sentence Ghost Text:**
-  - **Empty Composer Prediction:** Suggests 3–4 likely follow-up replies right after an assistant turn finishes.
-  - **As-You-Type Continuation:** Completes the rest of your sentence (with instant 0 ms prefix shrinking against cached candidates and `Ctrl+Right` / `Alt+Right` word-by-word acceptance).
-- **Vim / TypingAid Multi-Candidate Cycling:** Cycle ranked suggestions with `Ctrl+N` / `Ctrl+P`, accept with `Tab`, dismiss with `Esc` (`Enter` is never hijacked). Choose between minimal single-line `"ghost"` mode or `"popup"` list mode.
+  - **Empty Composer Prediction:** Suggests 3–4 likely follow-up replies right after an assistant turn finishes (`session.execution.succeeded`).
+  - **As-You-Type Continuation:** Completes the rest of your sentence with instant 0 ms prefix shrinking against cached candidates and word-by-word acceptance.
+- **Vim / TypingAid Multi-Candidate Cycling:** Cycle ranked suggestions with `Ctrl+N` / `Ctrl+P`, accept with `Tab`, dismiss with `Esc` (`Enter` is never hijacked). Choose between minimal single-line `"ghost"` mode (auto-expanding the compact popup if a long suggestion is clipped by the composer width) or `"popup"` list mode.
 - **0–5 ms Session Vocabulary Track:** Instant prefix/identifier/file-path completion extracted from the current conversation transcript before any LLM call returns.
-- **Non-Invasive `contenteditable` Overlay:** Renders via a caret-synchronized floating layer without mutating OpenCode's rich-text composer DOM or `@file` / `@agent` / `@skill` mention pills, and yields cleanly during CJK IME composition (`isComposing`) and native `@` / `/` menus.
+- **Non-Invasive `contenteditable` Overlay:** Renders via a caret-synchronized floating layer (`#oc-ghost-complete-root`) without mutating OpenCode's rich-text composer DOM or `@file` / `@agent` / `@skill` mention pills, and yields cleanly during CJK IME composition (`isComposing`) and native `@` / `/` menus.
+
+## Keybindings
+
+| Key | Action |
+|---|---|
+| `Tab` | Accept active candidate suffix (with native `Ctrl+Z` undo) |
+| `Ctrl+Right` (macOS: `Alt+Right`) | Accept next word / CJK chunk |
+| `Ctrl+N` / `Ctrl+P` | Cycle next / previous candidate (expands mini list in `"ghost"` mode) |
+| `Esc` | Dismiss suggestions without losing draft or focus |
+| `Alt+/` (configurable) | Manually trigger completion (also works on `acp-*` / `claude-agent` sessions) |
+| `Enter` / `Shift+Enter` | Dismisses ghost and passes straight through to OpenCode |
+
+Command Palette actions are also registered under **Prompt**:
+- `Ghost Complete: Enable / Disable`
+- `Ghost Complete: Switch to Popup List Mode / Inline Ghost Mode`
+- `Ghost Complete: Suggest Now`
 
 ## Configuration (`~/.config/opencode/opencode.jsonc`)
 
-Works out of the box with zero options:
+### Published package
 
 ```jsonc
 {
@@ -31,4 +45,80 @@ Works out of the box with zero options:
 }
 ```
 
-See [`PLAN.md`](./PLAN.md) for advanced options, verified OpenCode `v2.5+` GUI plugin internals, prior art comparison, and implementation milestones.
+### Local directory development mount (OpenCode v2.5.1+)
+
+First build the CJS GUI bundle:
+
+```bash
+npm install
+npm run build
+```
+
+Then add the **plugin root directory** (not `dist/gui-experimental.cjs` — OpenCode v2.5.1 rejects file paths in `plugins` and resolves `./gui-experimental` through the directory's `package.json` `exports`) to your `~/.config/opencode/opencode.jsonc` using an absolute path, a relative path from `opencode.jsonc`, or a `file://` URL:
+
+```jsonc
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": [
+    {
+      // Windows example (macOS/Linux: "/path/to/opencode-ghost-complete" or "file:///path/to/opencode-ghost-complete")
+      "package": "C:/Users/<you>/work/opencode-ghost-complete",
+      "options": {
+        "displayMode": "ghost"
+      }
+    }
+  ]
+}
+```
+
+> OpenCode watches `opencode.jsonc` and the resolved `dist/gui-experimental.cjs` file for live reloads, so saving config or re-running `npm run build` reloads the GUI plugin without restarting the background service. (For Remote SSH workspaces, mount the plugin on the machine running OpenCode Desktop — its local sidecar serves the GUI bundle while every tab talks to its own local or remote `ServerRef`.)
+
+### Options reference
+
+```jsonc
+{
+  "package": "opencode-ghost-complete",
+  "options": {
+    // Optional fast model registered on the same OpenCode server (e.g. "llamacpp/qwen-coder").
+    // When set, bypasses subprocess throttling and works during typing on all sessions.
+    // "model": "providerID/modelID",
+    "modelStrategy": "auto",                  // "auto" | "session" | "small"
+    "typingOnSubprocessProviders": "manual",  // "manual" | "auto"
+    "emptyGuessOnSubprocessProviders": "manual", // "manual" | "auto"
+    "displayMode": "ghost",                   // "ghost" | "popup"
+    "maxCandidates": 4,
+    "debounceMs": 220,
+    "minPrefixChars": 2,
+    "recentMessages": 6,
+    "enableEmptyPromptGuess": true,
+    "manualTriggerKey": "Alt+/"
+  }
+}
+```
+
+**Subprocess provider cost note (`acp-*`, `claude-agent`):**
+Each automatic completion on a subprocess agent provider spawns a disposable agent turn (~2–5s) and consumes one request against your subscription quota. To avoid surprise quota usage, both `typingOnSubprocessProviders` and `emptyGuessOnSubprocessProviders` default to `"manual"`:
+- Track A (0 ms local session vocabulary) and 0 ms prefix shrinking of cached candidates still run automatically.
+- Press `Alt+/` whenever you want an on-demand completion from the subprocess provider.
+- Set `"emptyGuessOnSubprocessProviders": "auto"` if you want automatic turn-end predictions on `acp-*` / `claude-agent`, or set `"model"` to a fast HTTP/local model (e.g. `llamacpp/...` or `anthropic/claude-haiku-4-5`) for instant automatic completions across every session.
+
+**Long candidates in `"ghost"` mode:**
+Inline ghost text stays on a single line clamped to the composer width (ellipsis on overflow). Whenever the active candidate is truncated horizontally, the compact candidate popup automatically opens above the composer with wrapped full text so you can read the entire suggestion before accepting.
+
+## Development & Manual Verification
+
+```bash
+npm install
+npm run check   # runs typecheck, build (dist/gui-experimental.cjs), and vitest
+```
+
+### Manual acceptance checklist (OpenCode Desktop)
+
+- [ ] After an assistant turn completes (`idle`), the empty composer displays translucent gray inline suggestions (on native HTTP providers, or on `acp-*` when `model` is set / `emptyGuessOnSubprocessProviders: "auto"` / `Alt+/`).
+- [ ] While typing mid-sentence, inline continuation appears; pressing `Tab` inserts the suffix and `Ctrl+Z` cleanly undoes it.
+- [ ] During CJK IME composition (Bopomofo / Pinyin), no keystrokes are swallowed or corrupted.
+- [ ] Typing `@` or `/` immediately hides ghost text and yields to OpenCode's native mention/command menu.
+- [ ] Pressing `Enter` (or `Shift+Enter`) dismisses ghost text and sends/breaks line normally without being intercepted.
+- [ ] Opening a Remote SSH workspace tab loads completions through that remote server's session context and models.
+
+See [`PLAN.md`](./PLAN.md) for architecture details and design decisions.
