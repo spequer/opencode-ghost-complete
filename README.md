@@ -2,13 +2,14 @@
 
 Native inline ghost-text prompt autocomplete + Vim-style multi-candidate cycling (`Ctrl+N` / `Ctrl+P` + `Tab`) for **OpenCode Desktop & Web GUI**.
 
-Unlike generic external autocomplete tools, `opencode-ghost-complete` runs natively as an OpenCode V2 GUI plugin (`./gui-experimental`): **zero external endpoints or API keys to configure**. It reads the active session's synced context directly from OpenCode's reactive store and generates completions through the **same OpenCode server & provider route** (`session.generate` / `experimental.generate.text`) — working seamlessly across both local workspaces and Remote SSH servers.
+Unlike generic external autocomplete tools, `opencode-ghost-complete` runs natively as an OpenCode V2 plugin, a GUI part (`./gui-experimental`) plus a small server part (`./server`): **zero external endpoints or API keys to configure**. It reads the active session's synced context directly from OpenCode's reactive store and generates completions through the **same OpenCode server & provider route** (`session.generate` / `experimental.generate.text`) — working seamlessly across both local workspaces and Remote SSH servers.
 
 ## Highlights
 
 - **Zero-Config OpenCode-Native Routing:** Directly reuses the active session's `ServerRef` (`server.data` + `server.client`) — automatically inherits OpenCode's providers, prompt prefix cache, and Remote SSH connections, with smart throttling for subprocess providers (`acp-*`, `claude-agent`) and optional fast-model override.
 - **Turn-End & Mid-Sentence Ghost Text:**
   - **Empty Composer Prediction:** Suggests 3–4 likely follow-up replies right after an assistant turn finishes (`session.execution.succeeded`).
+  - **Turn-End Hints at No Extra Cost:** The main agent can append a hidden `<!-- ghost: ... -->` line when your next message is predictable; it shows up as ghost text without another model request.
   - **As-You-Type Continuation:** Completes the rest of your sentence with instant 0 ms prefix shrinking against cached candidates and word-by-word acceptance.
 - **Vim / TypingAid Multi-Candidate Cycling:** Cycle ranked suggestions with `Ctrl+N` / `Ctrl+P`, accept with `Tab`, dismiss with `Esc` (`Enter` is never hijacked). Choose between minimal single-line `"ghost"` mode (auto-expanding the compact popup if a long suggestion is clipped by the composer width) or `"popup"` list mode.
 - **0–5 ms Session Vocabulary Track:** Instant prefix/identifier/file-path completion extracted from the current conversation transcript before any LLM call returns.
@@ -47,7 +48,7 @@ Command Palette actions are also registered under **Prompt**:
 
 ### Local directory development mount (OpenCode v2.5.1+)
 
-First build the CJS GUI bundle:
+First build both bundles (`dist/gui-experimental.cjs` and `dist/server.js`):
 
 ```bash
 npm install
@@ -71,7 +72,7 @@ Then add the **plugin root directory** (not `dist/gui-experimental.cjs` — Open
 }
 ```
 
-> OpenCode watches `opencode.jsonc` and the resolved `dist/gui-experimental.cjs` file for live reloads, so saving config or re-running `npm run build` reloads the GUI plugin without restarting the background service. (For Remote SSH workspaces, mount the plugin on the machine running OpenCode Desktop — its local sidecar serves the GUI bundle while every tab talks to its own local or remote `ServerRef`.)
+> OpenCode watches `opencode.jsonc` and the resolved `dist/gui-experimental.cjs` file for live reloads, so saving config or re-running `npm run build` reloads the GUI plugin without restarting the background service. The first mount, and any change to `package.json` `exports`, needs `opencode service restart` (or quitting and reopening OpenCode), because the server's Bun resolver caches package manifests. To confirm the server part loaded, look for `loading plugin` in `~/.local/share/opencode/log/opencode.log`: its `entrypoint` should end in `dist/server.js`; `dist/gui-experimental.cjs` there means only the GUI part was found. (For Remote SSH workspaces, mount the plugin on the machine running OpenCode Desktop — its local sidecar serves the GUI bundle while every tab talks to its own local or remote `ServerRef`. Turn-end hints come from the server part, so a remote server only adds them if the plugin is also configured on that server.)
 
 ### Options reference
 
@@ -79,9 +80,12 @@ Then add the **plugin root directory** (not `dist/gui-experimental.cjs` — Open
 {
   "package": "opencode-ghost-complete",
   "options": {
+    "enabled": true,                          // initial on/off; the composer pill overrides it once clicked
     // Optional fast model registered on the same OpenCode server (e.g. "llamacpp/qwen-coder").
     // When set, bypasses subprocess throttling and works during typing on all sessions.
     // "model": "providerID/modelID",
+    // "auto": the session's model, or a fast model from the same provider; "session": always the session's model;
+    // "small": the cheapest fast model on the server, preferring local providers (llamacpp/ollama/lmstudio/vllm).
     "modelStrategy": "auto",                  // "auto" | "session" | "small"
     "typingOnSubprocessProviders": "manual",  // "manual" | "auto"
     "emptyGuessOnSubprocessProviders": "manual", // "manual" | "auto"
@@ -93,7 +97,8 @@ Then add the **plugin root directory** (not `dist/gui-experimental.cjs` — Open
     "enableEmptyPromptGuess": true,
     "turnEndHint": true,                      // let the main agent leave a next-message hint (see below)
     "manualTriggerKey": "Alt+/",
-    "showComposerToggle": true                // "Ghost" on/off pill above the composer
+    "showComposerToggle": true,               // "Ghost" on/off pill above the composer
+    "debug": false                            // log failed predictions to the DevTools console
   }
 }
 ```
@@ -117,7 +122,7 @@ Inline ghost text stays on a single line clamped to the composer width (ellipsis
 
 ```bash
 npm install
-npm run check   # runs typecheck, build (dist/gui-experimental.cjs), and vitest
+npm run check   # runs typecheck, build (dist/gui-experimental.cjs + dist/server.js), and vitest
 ```
 
 ### Manual acceptance checklist (OpenCode Desktop)
@@ -128,6 +133,7 @@ npm run check   # runs typecheck, build (dist/gui-experimental.cjs), and vitest
 - [ ] Typing `@` or `/` immediately hides ghost text and yields to OpenCode's native mention/command menu.
 - [ ] Pressing `Enter` (or `Shift+Enter`) dismisses ghost text and sends/breaks line normally without being intercepted.
 - [ ] On a native HTTP provider session, clicking the `Ghost` pill above the composer toggles completions (check ↔ ban icon), and the state persists after restarting OpenCode Desktop; on a manual-only `acp-*` session the pill is hidden.
+- [ ] After mounting, `opencode.log` shows the plugin's `entrypoint` as `dist/server.js`.
 - [ ] With `turnEndHint` on, after the agent ends a reply with a yes/no question, the empty composer shows its `<!-- ghost: ... -->` hint as gray text and the marker itself is not visible in the transcript.
 - [ ] Opening a Remote SSH workspace tab loads completions through that remote server's session context and models.
 
