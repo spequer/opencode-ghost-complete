@@ -4,6 +4,8 @@
  * drops HTML comments, so the marker stays invisible in the transcript.
  */
 
+import type { Candidate } from "./types"
+
 const HINT_PATTERN = /<!--\s*ghost:\s*([\s\S]*?)\s*-->/gi
 const MAX_HINT_CHARS = 200
 
@@ -21,6 +23,12 @@ export function extractTurnHint(text: string): string | undefined {
   const hint = last?.replace(/\s+/g, " ").trim()
   if (!hint || hint.length > MAX_HINT_CHARS || hint.startsWith("<")) return undefined
   return hint
+}
+
+/** The hint's remaining text as a candidate while the draft is still a prefix of it. */
+export function matchTurnHint(hint: string, draft: string): Candidate[] {
+  if (hint.length <= draft.length || !hint.startsWith(draft)) return []
+  return [{ suffix: hint.slice(draft.length), displayText: hint, source: "hint" }]
 }
 
 export function stripTurnHints(text: string): string {

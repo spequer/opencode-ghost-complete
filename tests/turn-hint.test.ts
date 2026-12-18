@@ -4,7 +4,12 @@ vi.mock("@opencode/plugin", () => ({ Plugin: { define: <T>(def: T) => def } }))
 
 import { appendTurnHint } from "../src/server"
 import { extractPlainMessages } from "../src/session-bridge"
-import { TURN_HINT_INSTRUCTION, extractTurnHint, stripTurnHints } from "../src/turn-hint"
+import {
+  TURN_HINT_INSTRUCTION,
+  extractTurnHint,
+  matchTurnHint,
+  stripTurnHints,
+} from "../src/turn-hint"
 
 describe("turn hint markers", () => {
   it("extracts the last hint and strips every marker", () => {
@@ -18,6 +23,17 @@ describe("turn hint markers", () => {
     expect(extractTurnHint("<!-- ghost:   -->")).toBeUndefined()
     expect(extractTurnHint(`<!-- ghost: ${"x".repeat(300)} -->`)).toBeUndefined()
     expect(extractTurnHint("<!-- unrelated comment -->")).toBeUndefined()
+  })
+})
+
+describe("matchTurnHint", () => {
+  it("restores the full hint on an empty draft and shrinks it along a typed prefix", () => {
+    expect(matchTurnHint("先補 PLAN.md", "")).toEqual([
+      { suffix: "先補 PLAN.md", displayText: "先補 PLAN.md", source: "hint" },
+    ])
+    expect(matchTurnHint("先補 PLAN.md", "先補")[0]?.suffix).toBe(" PLAN.md")
+    expect(matchTurnHint("先補 PLAN.md", "換一個")).toEqual([])
+    expect(matchTurnHint("先補 PLAN.md", "先補 PLAN.md")).toEqual([])
   })
 })
 

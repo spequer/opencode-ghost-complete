@@ -39,6 +39,7 @@ import {
   type SessionSnapshot,
 } from "./session-bridge"
 import type { Candidate, CompletionMode, DisplayMode, GhostCompleteConfig } from "./types"
+import { matchTurnHint } from "./turn-hint"
 import { VocabularyCache } from "./vocab-matcher"
 
 // Sentence-level AI/cached completions intentionally outrank Track A word-level vocab
@@ -353,6 +354,16 @@ export function setupGhostComplete(ctx: Context, prefs?: PrefsStore): () => void
     }
   }
 
+  // The turn-end hint stays available for the whole idle turn: typing along it shrinks it, clearing restores it.
+  const turnHintCandidates = (
+    cfg: GhostCompleteConfig,
+    snapshot: SessionSnapshot,
+    draft: string,
+  ): Candidate[] => {
+    if (!cfg.turnEndHint || !snapshot.turnHint) return []
+    return matchTurnHint(snapshot.turnHint, draft)
+  }
+
   const evaluateCurrentDraft = (options: {
     readonly allowLlm: boolean
     readonly manual: boolean
@@ -401,8 +412,9 @@ export function setupGhostComplete(ctx: Context, prefs?: PrefsStore): () => void
     }
 
     const mode: CompletionMode = draft.length === 0 ? "empty" : "continue"
+    const hinted = turnHintCandidates(cfg, snapshot, draft)
 
-    if (mode === "empty" && !cfg.enableEmptyPromptGuess && !options.manual) {
+    if (mode === "empty" && !cfg.enableEmptyPromptGuess && !options.manual && hinted.length === 0) {
       hideGhost({ cancelLlm: false })
       return
     }
@@ -425,10 +437,12 @@ export function setupGhostComplete(ctx: Context, prefs?: PrefsStore): () => void
         ? vocab.match(draft, cfg.minPrefixChars, cfg.maxCandidates)
         : []
 
-    const immediate = mergeCandidates(cached, vocabCandidates, cfg.maxCandidates)
+    const immediate = mergeCandidates([...hinted, ...cached], vocabCandidates, cfg.maxCandidates)
     setCandidates(immediate, true)
 
     if (!options.allowLlm) return
+    // The agent's own hint still fits the draft, so an automatic request would only repeat it.
+    if (hinted.length > 0 && !options.manual) return
 
     if (debounceTimer !== undefined) {
       clearTimeout(debounceTimer)
