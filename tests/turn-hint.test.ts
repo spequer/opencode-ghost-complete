@@ -18,6 +18,12 @@ describe("turn hint markers", () => {
     expect(stripTurnHints(text)).toBe("Done.\n\n要加嗎？")
   })
 
+  it("reads the empty inline link form", () => {
+    const text = '要照這個順序做嗎？\n\n[](#oc-ghost "好，照這個順序做")'
+    expect(extractTurnHint(text)).toBe("好，照這個順序做")
+    expect(stripTurnHints(text)).toBe("要照這個順序做嗎？")
+  })
+
   it("reads the link reference definition form and prefers the last hint", () => {
     const text = '要照這個順序做嗎？\n\n[oc-ghost]: # "好，照這個順序做"'
     expect(extractTurnHint(text)).toBe("好，照這個順序做")
