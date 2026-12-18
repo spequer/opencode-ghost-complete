@@ -39,9 +39,10 @@ const ASSISTANT_VOICE_HINT = /^(let me|i'll|i will|here's|here is|我來|我會|
 export function isUsableHint(hint: string): boolean {
   if (META_HINT.test(hint) || EVALUATIVE_HINT.test(hint) || ASSISTANT_VOICE_HINT.test(hint)) return false
   if (/[?？]\s*$/.test(hint)) return false
-  if (/[*`#]|\]\(/.test(hint)) return false
-  // Multiple sentences: sentence punctuation followed by more text.
-  if (/[.!。！]\s*\S/.test(hint.replace(/[.!。！]+\s*$/, ""))) return false
+  // Reject Markdown formatting (bold/italic, code, links, headings) without blocking issue/PR refs like "PR #6".
+  if (/[*`]|\]\(|^#{1,6}\s/.test(hint)) return false
+  // Multiple sentences: require whitespace after ASCII "." / "!" so filenames and versions (PLAN.md, 0.1.2) pass.
+  if (/[.!]\s+\S|[。！]\s*\S/.test(hint.replace(/[.!。！]+\s*$/, ""))) return false
   return true
 }
 

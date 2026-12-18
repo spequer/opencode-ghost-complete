@@ -1,6 +1,6 @@
 {
   "name": "opencode-ghost-complete",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "description": "Native inline ghost-text prompt autocomplete and multi-candidate cycling for OpenCode Desktop and Web GUI",
   "license": "MIT",
   "keywords": [
