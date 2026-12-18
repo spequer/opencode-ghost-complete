@@ -1,6 +1,6 @@
 {
   "name": "opencode-ghost-complete",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Turn-end ghost-text suggestions for the OpenCode Desktop composer, accepted with Tab, and copyable in the mobile app",
   "license": "MIT",
   "keywords": [

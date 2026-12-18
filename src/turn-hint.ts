@@ -1,10 +1,10 @@
 /**
  * Turn-end hints: the main agent ends a reply with a fenced code block in the `oc-ghost` language holding the
- * user's likely next message, wrapped in an HTML comment, when that message is predictable. Desktop's markdown
- * renderer hides the whole comment and the GUI shows the hint as ghost text with no extra model request. The
- * mobile app, which has no GUI plugins, ignores HTML comments, so it shows the `<!--` / `-->` lines and a regular
- * code block whose Copy button copies the suggestion. Earlier forms are read too: a bare `oc-ghost` block,
- * `[...](#oc-ghost)`, `<!-- ghost: ... -->`, `[oc-ghost]: # "..."` and `[](#oc-ghost "...")`.
+ * user's likely next message, when that message is predictable. On Desktop the GUI shows it as ghost text with no
+ * extra model request and renders the block as a quiet `↳ … (Tab)` line; the mobile app, which has no GUI
+ * plugins, shows a regular code block whose Copy button copies the suggestion. Earlier forms are read too: the
+ * block wrapped in an HTML comment, `[...](#oc-ghost)`, `<!-- ghost: ... -->`, `[oc-ghost]: # "..."` and
+ * `[](#oc-ghost "...")`.
  */
 
 import type { Candidate } from "./types"
@@ -17,7 +17,7 @@ const MAX_HINT_CHARS = 200
 export const TURN_HINT_MARKER = "[opencode-ghost-complete]"
 
 // Not wrapped in a `<system...>` tag: opencode-acp-provider strips those blocks from user text.
-export const TURN_HINT_INSTRUCTION = `${TURN_HINT_MARKER} Silent UI note, not part of the user's request: do not mention or acknowledge it. When your reply is finished, decide whether the user's next message is highly predictable (for example you asked a yes/no question, offered a clear next step, or asked which option they want). If it is, end your reply with exactly these five lines: <!--, then three backticks immediately followed by oc-ghost, then the user's most likely next message (in the user's language, under 80 characters, one line), then three backticks, then -->. If it is not predictable, add nothing.`
+export const TURN_HINT_INSTRUCTION = `${TURN_HINT_MARKER} Silent UI note, not part of the user's request: do not mention or acknowledge it. When your reply is finished, decide whether the user's next message is highly predictable (for example you asked a yes/no question, offered a clear next step, or asked which option they want). If it is, end your reply with a fenced code block of exactly three lines: three backticks immediately followed by oc-ghost, then the user's most likely next message (in the user's language, under 80 characters, one line), then three backticks. If it is not predictable, add nothing.`
 
 export function extractTurnHint(text: string): string | undefined {
   let last: string | undefined
