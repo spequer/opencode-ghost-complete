@@ -123,13 +123,21 @@ function serializeNodes(node: Node): string {
   return out
 }
 
+function lastDescendant(node: Node): Node {
+  let current = node
+  while (current.lastChild) current = current.lastChild
+  return current
+}
+
 export function readEditorText(editor: HTMLElement): string {
-  let text = serializeNodes(editor)
-  // ContentEditable often keeps a single trailing <br> sentinel when empty or after Enter.
-  if (text === "\n") return ""
-  if (text.endsWith("\n") && editor.lastChild instanceof HTMLBRElement) {
-    const nonBrText = text.slice(0, -1)
-    if (nonBrText.length === 0) return ""
+  // Serialize the children only: the editor's own block separator depends on its siblings (OpenCode renders
+  // the placeholder right after it), not on what the user typed.
+  let text = ""
+  for (const child of editor.childNodes) text += serializeNodes(child)
+  // ContentEditable keeps a trailing <br> sentinel, which OpenCode nests inside an inner block, so the
+  // draft would otherwise always end in a newline the user never typed.
+  if (text.endsWith("\n") && lastDescendant(editor) instanceof HTMLBRElement) {
+    text = text.slice(0, -1)
   }
   return text.replace(/\u00A0/g, " ")
 }

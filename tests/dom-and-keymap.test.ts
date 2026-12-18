@@ -28,6 +28,35 @@ describe("editor-dom helpers", () => {
     expect(readEditorText(editor)).toBe("Refactor @src/index.ts please")
   })
 
+  it("drops the trailing <br> sentinel even when it is nested", () => {
+    const editor = document.createElement("div")
+    editor.setAttribute("contenteditable", "true")
+    document.body.appendChild(editor)
+
+    editor.innerHTML = "<p>嗯<br></p>"
+    expect(readEditorText(editor)).toBe("嗯")
+    editor.innerHTML = "<p><br></p>"
+    expect(readEditorText(editor)).toBe("")
+    editor.innerHTML = "<br>"
+    expect(readEditorText(editor)).toBe("")
+    editor.innerHTML = "<p>line<br><br></p>"
+    expect(readEditorText(editor)).toBe("line\n")
+  })
+
+  it("ignores the editor's own sibling such as OpenCode's placeholder", () => {
+    const scroll = document.createElement("div")
+    const editor = document.createElement("div")
+    editor.setAttribute("contenteditable", "true")
+    const placeholder = document.createElement("div")
+    placeholder.className = "pointer-events-none"
+    scroll.append(editor, placeholder)
+    document.body.appendChild(scroll)
+
+    expect(readEditorText(editor)).toBe("")
+    editor.textContent = "嗯"
+    expect(readEditorText(editor)).toBe("嗯")
+  })
+
   it("detects caret at end vs middle of contenteditable", () => {
     const editor = document.createElement("div")
     editor.setAttribute("contenteditable", "true")
