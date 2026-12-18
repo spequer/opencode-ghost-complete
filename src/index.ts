@@ -25,9 +25,14 @@ import {
 } from "./editor-dom"
 import { GHOST_OVERLAY_CSS, GhostOverlay } from "./ghost-overlay"
 import { attachKeymap } from "./keymap"
-import { LlmPredictor, resolvePredictionRoute } from "./llm-predictor"
+import {
+  LlmPredictor,
+  hasAutomaticAiCompletion,
+  resolvePredictionRoute,
+} from "./llm-predictor"
 import {
   readSessionActivity,
+  readSessionModel,
   readSessionSnapshot,
   subscribeSessionExecution,
   type SessionActivity,
@@ -693,7 +698,10 @@ export function setupGhostComplete(ctx: Context, prefs?: PrefsStore): () => void
     ? ctx.add(ComposerPill, {
         id: "toggle",
         order: 100,
-        show: (): ComposerPillView => {
+        // In manual-only sessions Alt+/ already acts as the switch, so the pill would be noise.
+        show: (input): ComposerPillView | undefined => {
+          const providerID = readSessionModel(input.session, input.screen)?.providerID
+          if (!hasAutomaticAiCompletion(getRuntimeConfig(), providerID)) return undefined
           const on = enabled()
           return {
             label: "Ghost",

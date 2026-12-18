@@ -126,6 +126,29 @@ export function extractPlainMessages(
   }
 }
 
+/** The model the next prompt goes to: the composer's pick, else the session's own model. Reactive. */
+export function readSessionModel(
+  session: MountedSession,
+  screen: SessionScreen | undefined,
+): ModelSpec | undefined {
+  const composerModel = screen?.composer.model()
+  if (composerModel) {
+    return {
+      providerID: composerModel.providerID,
+      id: composerModel.modelID,
+      variant: composerModel.variant,
+    }
+  }
+  const data = session.server.data
+  const sessionInfo = data.session.missing(session.id) ? undefined : data.session.get(session.id)
+  if (!sessionInfo?.model) return undefined
+  return {
+    providerID: sessionInfo.model.providerID,
+    id: sessionInfo.model.id,
+    variant: sessionInfo.model.variant,
+  }
+}
+
 export function readSessionSnapshot(
   session: MountedSession,
   screen: SessionScreen | undefined,
@@ -141,21 +164,7 @@ export function readSessionSnapshot(
     recentLimit,
   )
 
-  const composerModel = screen?.composer.model()
-  const sessionInfo = data.session.missing(sessionID) ? undefined : data.session.get(sessionID)
-  const model: ModelSpec | undefined = composerModel
-    ? {
-        providerID: composerModel.providerID,
-        id: composerModel.modelID,
-        variant: composerModel.variant,
-      }
-    : sessionInfo?.model
-      ? {
-          providerID: sessionInfo.model.providerID,
-          id: sessionInfo.model.id,
-          variant: sessionInfo.model.variant,
-        }
-      : lastAssistantModel
+  const model = readSessionModel(session, screen) ?? lastAssistantModel
 
   const availableModels = data.location.model.list(location) ?? []
 

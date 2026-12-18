@@ -357,7 +357,8 @@ describe("OpenCode Desktop host CJS bundle compatibility", () => {
     expect(typeof def?.setup).toBe("function")
     expect(def.stores?.prefs).toMatchObject({ scope: "global", initial: { enabled: null } })
 
-    type Pill = { id: string; show: () => { label: string; icon?: string; run?: () => void } }
+    type PillView = { label: string; icon?: string; run?: () => void }
+    type Pill = { id: string; show: (input: unknown) => PillView | undefined }
     const pills: Pill[] = []
     let stored: { enabled: boolean | null } = { enabled: null }
     const prefs = {
@@ -390,11 +391,17 @@ describe("OpenCode Desktop host CJS bundle compatibility", () => {
 
     expect(pills).toHaveLength(1)
     const pill = pills[0]!
-    expect(pill.show().icon).toBe("circle-check")
-    pill.show().run!()
+    const pillInput = (providerID: string) => ({
+      session: { id: "s1", server: { data: { session: { missing: () => true } } } },
+      screen: { composer: { model: () => ({ providerID, modelID: "m" }) } },
+    })
+    const httpSession = pillInput("llamacpp")
+    expect(pill.show(pillInput("acp-claude"))).toBeUndefined()
+    expect(pill.show(httpSession)?.icon).toBe("circle-check")
+    pill.show(httpSession)!.run!()
     expect(stored.enabled).toBe(false)
-    expect(pill.show().icon).toBe("circle-ban-sign")
-    pill.show().run!()
+    expect(pill.show(httpSession)?.icon).toBe("circle-ban-sign")
+    pill.show(httpSession)!.run!()
     expect(stored.enabled).toBe(true)
     // OpenCode host rejects Promises / thenables returned from setup().
     expect(typeof cleanup).toBe("function")

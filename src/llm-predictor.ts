@@ -115,6 +115,22 @@ export interface RouteInput {
   readonly availableModels: readonly ModelInfo[]
 }
 
+/**
+ * Whether AI completions run without the manual trigger key for a session on `providerID`.
+ * `modelStrategy: "small"` counts as automatic because it may route to a small HTTP model.
+ */
+export function hasAutomaticAiCompletion(
+  config: GhostCompleteConfig,
+  providerID: string | undefined,
+): boolean {
+  if (config.model || config.modelStrategy === "small") return true
+  if (!isSubprocessProvider(providerID)) return true
+  return (
+    config.typingOnSubprocessProviders === "auto" ||
+    (config.enableEmptyPromptGuess && config.emptyGuessOnSubprocessProviders === "auto")
+  )
+}
+
 export function resolvePredictionRoute(input: RouteInput): PredictionRoute {
   const { mode, manual, config, sessionModel, availableModels } = input
 

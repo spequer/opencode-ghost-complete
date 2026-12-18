@@ -4,9 +4,28 @@ import { DEFAULT_CONFIG } from "../src/config"
 import {
   LlmPredictor,
   PredictionCache,
+  hasAutomaticAiCompletion,
   isSubprocessProvider,
   resolvePredictionRoute,
 } from "../src/llm-predictor"
+
+describe("hasAutomaticAiCompletion", () => {
+  it("is false only for subprocess providers left on manual policies", () => {
+    expect(hasAutomaticAiCompletion(DEFAULT_CONFIG, "acp-claude")).toBe(false)
+    expect(hasAutomaticAiCompletion(DEFAULT_CONFIG, "claude-agent")).toBe(false)
+    expect(hasAutomaticAiCompletion(DEFAULT_CONFIG, "llamacpp")).toBe(true)
+    expect(hasAutomaticAiCompletion(DEFAULT_CONFIG, undefined)).toBe(true)
+    expect(
+      hasAutomaticAiCompletion(
+        { ...DEFAULT_CONFIG, model: { providerID: "llamacpp", id: "qwen" } },
+        "acp-claude",
+      ),
+    ).toBe(true)
+    expect(
+      hasAutomaticAiCompletion({ ...DEFAULT_CONFIG, emptyGuessOnSubprocessProviders: "auto" }, "acp-agy"),
+    ).toBe(true)
+  })
+})
 
 function makeModel(partial: Partial<ModelInfo> & { id: string; providerID: string }): ModelInfo {
   return {
