@@ -126,11 +126,13 @@ export = plugin.defineWindow((ctx) => {
     },
   })
 
-  // The hint block is for clients without this GUI (the mobile app shows it with a Copy button); here it is ghost text.
+  // The hint block exists for clients without this GUI (the mobile app shows it with a Copy button). The host keeps
+  // the block's frame and Copy button around any render, so Desktop shows it as a quiet suggestion line instead.
   ctx.AddCodeBlock({
-    id: "hide-turn-hint",
+    id: "turn-hint",
     languages: ["oc-ghost"],
-    render: () => ui.spacer({ h: 0 }),
+    render: (_view, props) =>
+      ui.text(`↳ ${props.code.trim()}  (Tab)`, { color: "text-weaker", size: 12, px: 8, py: 2 }),
   })
 
   scheduleRefresh()
