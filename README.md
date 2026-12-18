@@ -4,6 +4,12 @@ Turn-end ghost text for the **OpenCode Desktop** composer: when a reply ends wit
 
 Requires OpenCode **2.6.3 or later** (the Psychoscript GUI plugin runtime). For OpenCode 2.5.1, use the `0.0.x` line from the [`opencode-2.5`](https://github.com/spequer/opencode-ghost-complete/tree/opencode-2.5) branch: `"package": "opencode-ghost-complete@opencode-2.5"`.
 
+## Quick install
+
+Paste this into OpenCode and let your agent set it up:
+
+> Add `{ "package": "opencode-ghost-complete" }` to the `plugins` array in my global `~/.config/opencode/opencode.jsonc` (use `"opencode-ghost-complete@opencode-2.5"` if my OpenCode is 2.5.x), then confirm it loaded in `~/.local/share/opencode/log/opencode.log`.
+
 ## How it works
 
 The plugin has two parts:
