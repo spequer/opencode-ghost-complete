@@ -11,7 +11,7 @@ await build({
   format: "cjs",
   platform: "neutral",
   target: "es2022",
-  external: ["@opencode/plugin"],
+  external: ["@opencode/plugin", "@opencode/ui"],
   sourcemap: false,
   minify: false,
   logLevel: "info",

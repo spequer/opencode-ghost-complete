@@ -3,6 +3,7 @@
  * ghost text through the host's `Composer.SetGhostText` and accepts it with Tab; a palette command turns it on/off. The host draws the ghost text and handles IME composition, so no DOM access is needed.
  */
 import plugin = require("@opencode/plugin")
+import ui = require("@opencode/ui")
 import { parseConfig } from "../config"
 import { extractTurnHint, matchTurnHint } from "../turn-hint"
 
@@ -123,6 +124,13 @@ export = plugin.defineWindow((ctx) => {
       const next = toggleEnabled()
       ctx.GetService("Toast").Info(next ? "Ghost Complete enabled" : "Ghost Complete disabled")
     },
+  })
+
+  // The hint block is for clients without this GUI (the mobile app shows it with a Copy button); here it is ghost text.
+  ctx.AddCodeBlock({
+    id: "hide-turn-hint",
+    languages: ["oc-ghost"],
+    render: () => ui.spacer({ h: 0 }),
   })
 
   scheduleRefresh()
