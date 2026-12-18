@@ -8,8 +8,13 @@ export const GHOST_OVERLAY_CSS = `
 [data-oc-ghost-empty="true"]::before,
 [data-oc-ghost-empty="true"]::after,
 [data-oc-ghost-empty="true"] [data-placeholder]::before {
-  opacity: 0.14 !important;
-  transition: opacity 80ms ease;
+  opacity: 0 !important;
+}
+
+/* OpenCode 2.5.1 renders the composer placeholder as a sibling div of the editor, not a pseudo-element. */
+[data-oc-ghost-empty="true"] ~ div.pointer-events-none,
+[data-component="composer-scroll"]:has([data-oc-ghost-empty="true"]) > div.pointer-events-none {
+  visibility: hidden !important;
 }
 
 #${ROOT_ID} {
