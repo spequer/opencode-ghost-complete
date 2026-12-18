@@ -43,11 +43,3 @@ export interface Candidate {
   readonly source: CandidateSource
   readonly score?: number
 }
-
-export interface ShortcutSpec {
-  readonly key: string
-  readonly ctrl: boolean
-  readonly alt: boolean
-  readonly shift: boolean
-  readonly meta: boolean
-}

@@ -1,33 +1,17 @@
 import { build } from "esbuild"
-import { mkdirSync } from "node:fs"
 import { dirname, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..")
-const outfile = resolve(root, "dist/gui-experimental.cjs")
-
-// OpenCode Desktop host's custom require() only exposes this shared module whitelist.
-const HOST_EXTERNALS = [
-  "@opencode/plugin/gui",
-  "@opencode/plugin/rpc",
-  "@opencode/schema/rpc",
-  "@opencode/client",
-  "effect",
-  "solid-js",
-  "solid-js/web",
-  "solid-js/store",
-]
-
-mkdirSync(dirname(outfile), { recursive: true })
-
+// The 2.6+ Psychoscript host loads gui/plugin.toml and its CommonJS entry; it provides @opencode/plugin itself.
 await build({
-  entryPoints: [resolve(root, "src/index.ts")],
-  outfile,
+  entryPoints: [resolve(root, "src/gui/init.ts")],
+  outfile: resolve(root, "gui/init.js"),
   bundle: true,
   format: "cjs",
-  platform: "browser",
+  platform: "neutral",
   target: "es2022",
-  external: HOST_EXTERNALS,
+  external: ["@opencode/plugin"],
   sourcemap: false,
   minify: false,
   logLevel: "info",

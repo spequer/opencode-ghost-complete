@@ -1,10 +1,8 @@
-import type { PluginOptions } from "@opencode/plugin/gui"
 import type {
   DisplayMode,
   GhostCompleteConfig,
   ModelSpec,
   ModelStrategy,
-  ShortcutSpec,
   SubprocessPolicy,
 } from "./types"
 
@@ -74,7 +72,7 @@ function parseBool(raw: unknown, fallback: boolean): boolean {
 }
 
 export function parseConfig(
-  options?: PluginOptions | Record<string, unknown>,
+  options?: Readonly<Record<string, unknown>>,
 ): GhostCompleteConfig {
   const opts = options ?? {}
 
@@ -124,54 +122,4 @@ export function parseConfig(
     manualTriggerKey,
     debug: parseBool(opts.debug, DEFAULT_CONFIG.debug),
   }
-}
-
-export function parseShortcut(shortcut: string): ShortcutSpec {
-  const parts = shortcut
-    .split("+")
-    .map((part) => part.trim())
-    .filter(Boolean)
-
-  let ctrl = false
-  let alt = false
-  let shift = false
-  let meta = false
-  let key = "/"
-
-  for (const part of parts) {
-    const lower = part.toLowerCase()
-    if (lower === "ctrl" || lower === "control") {
-      ctrl = true
-    } else if (lower === "alt" || lower === "option" || lower === "opt") {
-      alt = true
-    } else if (lower === "shift") {
-      shift = true
-    } else if (lower === "meta" || lower === "cmd" || lower === "command" || lower === "super") {
-      meta = true
-    } else if (lower === "space") {
-      key = " "
-    } else {
-      key = part.length === 1 ? part.toLowerCase() : lower
-    }
-  }
-
-  return { key, ctrl, alt, shift, meta }
-}
-
-export function matchesShortcut(event: KeyboardEvent, spec: ShortcutSpec): boolean {
-  if (
-    event.ctrlKey !== spec.ctrl ||
-    event.altKey !== spec.alt ||
-    event.shiftKey !== spec.shift ||
-    event.metaKey !== spec.meta
-  ) {
-    return false
-  }
-  const eventKey = event.key.length === 1 ? event.key.toLowerCase() : event.key.toLowerCase()
-  if (eventKey === spec.key) return true
-  // On macOS, Alt+/ produces "÷" in event.key, so fall back to event.code for common punctuation keys.
-  if (spec.key === "/" && event.code === "Slash") return true
-  if (spec.key === " " && event.code === "Space") return true
-  if (spec.key === "." && event.code === "Period") return true
-  return false
 }

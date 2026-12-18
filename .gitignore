@@ -1,6 +1,7 @@
 node_modules/
 PLAN.md
 dist/
+gui/init.js
 *.tsbuildinfo
 .env
 .env.*

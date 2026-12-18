@@ -3,7 +3,6 @@ import { describe, expect, it, vi } from "vitest"
 vi.mock("@opencode/plugin", () => ({ Plugin: { define: <T>(def: T) => def } }))
 
 import { appendTurnHint } from "../src/server"
-import { extractPlainMessages } from "../src/session-bridge"
 import {
   TURN_HINT_INSTRUCTION,
   extractTurnHint,
@@ -84,23 +83,5 @@ describe("appendTurnHint", () => {
 
     appendTurnHint(event)
     expect(event.messages[2]!.content).toHaveLength(2)
-  })
-})
-
-describe("extractPlainMessages turn hints", () => {
-  const assistant = (id: string, text: string) =>
-    ({ id, type: "assistant", content: [{ type: "text", text }], time: { created: 1 } }) as never
-  const user = (id: string, text: string) => ({ id, type: "user", text, time: { created: 1 } }) as never
-
-  it("reports the hint only when the assistant spoke last, without the marker in the text", () => {
-    const withHint = extractPlainMessages([user("u1", "hi"), assistant("a1", "Add it?\n<!-- ghost: yes -->")], 6)
-    expect(withHint.turnHint).toBe("yes")
-    expect(withHint.messages.at(-1)?.text).toBe("Add it?")
-
-    const answered = extractPlainMessages(
-      [user("u1", "hi"), assistant("a1", "Add it?\n<!-- ghost: yes -->"), user("u2", "no")],
-      6,
-    )
-    expect(answered.turnHint).toBeUndefined()
   })
 })

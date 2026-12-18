@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { DEFAULT_CONFIG, matchesShortcut, parseConfig, parseModelString, parseShortcut } from "../src/config"
+import { DEFAULT_CONFIG, parseConfig, parseModelString } from "../src/config"
 
 describe("parseModelString", () => {
   it("parses provider/model and optional variant", () => {
@@ -57,52 +57,5 @@ describe("parseConfig", () => {
     expect(cfg.emptyGuessOnSubprocessProviders).toBe("auto")
     expect(cfg.manualTriggerKey).toBe("Ctrl+Space")
     expect(cfg.showComposerToggle).toBe(false)
-  })
-})
-
-describe("shortcut matching", () => {
-  it("matches Alt+/ including macOS Option+/ event.code fallback", () => {
-    const spec = parseShortcut("Alt+/")
-    expect(
-      matchesShortcut(
-        {
-          key: "/",
-          code: "Slash",
-          ctrlKey: false,
-          altKey: true,
-          shiftKey: false,
-          metaKey: false,
-        } as KeyboardEvent,
-        spec,
-      ),
-    ).toBe(true)
-
-    expect(
-      matchesShortcut(
-        {
-          key: "÷",
-          code: "Slash",
-          ctrlKey: false,
-          altKey: true,
-          shiftKey: false,
-          metaKey: false,
-        } as KeyboardEvent,
-        spec,
-      ),
-    ).toBe(true)
-
-    expect(
-      matchesShortcut(
-        {
-          key: "/",
-          code: "Slash",
-          ctrlKey: true,
-          altKey: true,
-          shiftKey: false,
-          metaKey: false,
-        } as KeyboardEvent,
-        spec,
-      ),
-    ).toBe(false)
   })
 })

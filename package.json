@@ -25,27 +25,28 @@
   "type": "module",
   "exports": {
     "./server": "./dist/server.js",
-    "./gui-experimental": "./dist/gui-experimental.cjs"
+    "./gui-experimental": "./gui/plugin.toml"
   },
   "files": [
-    "dist/gui-experimental.cjs",
+    "gui/plugin.toml",
+    "gui/init.js",
     "dist/server.js",
     "LICENSE",
     "README.md"
   ],
   "peerDependencies": {
-    "@opencode/plugin": ">=2.5.1"
+    "@opencode/plugin": ">=2.6.3"
   },
   "scripts": {
     "build": "node scripts/build.mjs",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.gui.json",
     "test": "vitest run",
     "check": "npm run typecheck && npm run build && npm run test",
     "prepublishOnly": "npm run check"
   },
   "devDependencies": {
-    "@opencode/client": "^2.5.1",
-    "@opencode/plugin": "^2.5.1",
+    "@opencode/client": "^2.6.3",
+    "@opencode/plugin": "^2.6.3",
     "@types/node": "^22.0.0",
     "esbuild": "^0.25.0",
     "jsdom": "^26.0.0",
