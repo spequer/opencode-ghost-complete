@@ -1,7 +1,6 @@
 /**
  * Window half of the OpenCode 2.6+ GUI plugin (Psychoscript). It turns the agent's turn-end hint into composer
- * ghost text through the host's `Composer.SetGhostText`, accepts it with Tab, and offers an on/off pill above the
- * composer. The host draws the ghost text and handles IME composition, so no DOM access is needed.
+ * ghost text through the host's `Composer.SetGhostText` and accepts it with Tab; a palette command turns it on/off. The host draws the ghost text and handles IME composition, so no DOM access is needed.
  */
 import plugin = require("@opencode/plugin")
 import { parseConfig } from "../config"
@@ -14,7 +13,7 @@ export = plugin.defineWindow((ctx) => {
   const Timeline = ctx.GetService("Timeline")
   const Store = ctx.GetService("Store")
 
-  // null until the user flips the pill or the palette command, so `options.enabled` still decides.
+  // null until the user runs the palette toggle, so `options.enabled` still decides.
   const enabledPref = Store.Value<boolean | null>("enabled", null)
   const isEnabled = (): boolean => enabledPref.Get() ?? config.enabled
 
@@ -125,25 +124,6 @@ export = plugin.defineWindow((ctx) => {
       ctx.GetService("Toast").Info(next ? "Ghost Complete enabled" : "Ghost Complete disabled")
     },
   })
-
-  if (config.showComposerToggle) {
-    ctx.AddComposerPill({
-      id: "toggle",
-      order: 100,
-      show: () => {
-        const on = isEnabled()
-        return {
-          label: "Ghost",
-          icon: on ? "circle-check" : "circle-ban-sign",
-          tone: on ? "success" : undefined,
-          title: on ? "Ghost Complete: on (click to disable)" : "Ghost Complete: off (click to enable)",
-        }
-      },
-      run: () => {
-        toggleEnabled()
-      },
-    })
-  }
 
   scheduleRefresh()
 })

@@ -12,7 +12,6 @@ export interface ModelSpec {
 
 export interface GhostCompleteConfig {
   readonly enabled: boolean
-  readonly showComposerToggle: boolean
   readonly model?: ModelSpec
   readonly modelStrategy: ModelStrategy
   readonly typingOnSubprocessProviders: SubprocessPolicy

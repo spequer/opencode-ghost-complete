@@ -8,7 +8,6 @@ import type {
 
 export const DEFAULT_CONFIG: GhostCompleteConfig = {
   enabled: true,
-  showComposerToggle: true,
   model: undefined,
   modelStrategy: "auto",
   typingOnSubprocessProviders: "manual",
@@ -104,7 +103,6 @@ export function parseConfig(
 
   return {
     enabled: parseBool(opts.enabled, DEFAULT_CONFIG.enabled),
-    showComposerToggle: parseBool(opts.showComposerToggle, DEFAULT_CONFIG.showComposerToggle),
     model,
     modelStrategy,
     typingOnSubprocessProviders,
