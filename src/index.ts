@@ -39,7 +39,7 @@ import {
   type SessionSnapshot,
 } from "./session-bridge"
 import type { Candidate, CompletionMode, DisplayMode, GhostCompleteConfig } from "./types"
-import { matchTurnHint } from "./turn-hint"
+import { TURN_HINT_CSS, matchTurnHint } from "./turn-hint"
 import { VocabularyCache } from "./vocab-matcher"
 
 // Sentence-level AI/cached completions intentionally outrank Track A word-level vocab
@@ -102,7 +102,7 @@ export function setupGhostComplete(ctx: Context, prefs?: PrefsStore): () => void
   })
 
   // Inject overlay & placeholder-dimming styles through the host Style registry.
-  const removeStyle = ctx.add(Style, GHOST_OVERLAY_CSS)
+  const removeStyle = ctx.add(Style, GHOST_OVERLAY_CSS + TURN_HINT_CSS)
 
   const predictor = new LlmPredictor()
   const vocabCache = new VocabularyCache()
