@@ -5,7 +5,7 @@
 import plugin = require("@opencode/plugin")
 import ui = require("@opencode/ui")
 import { parseConfig } from "../config"
-import { extractTurnHint, hintFromMessages, matchTurnHint } from "../turn-hint"
+import { extractTurnHint, hintFromMessages, isUsableHint, matchTurnHint } from "../turn-hint"
 
 export = plugin.defineWindow((ctx) => {
   const config = parseConfig(ctx.options)
@@ -172,11 +172,13 @@ export = plugin.defineWindow((ctx) => {
     languages: ["oc-ghost"],
     render: (_view, props) => {
       const hint = props.code.trim()
-      if (!props.streaming && props.sessionId && hint && blockHints.get(props.sessionId) !== hint) {
+      const usable = Boolean(hint) && isUsableHint(hint)
+      if (!props.streaming && props.sessionId && usable && blockHints.get(props.sessionId) !== hint) {
         blockHints.set(props.sessionId, hint)
         scheduleRefresh()
       }
-      return ui.text(`↳ ${hint}  (Tab)`, { color: "text-weaker", size: 12, px: 8, py: 2 })
+      const label = usable ? `↳ ${hint}  (Tab)` : `↳ ${hint}`
+      return ui.text(label, { color: "text-weaker", size: 12, px: 8, py: 2 })
     },
   })
 
