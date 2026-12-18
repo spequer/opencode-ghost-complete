@@ -1,24 +1,28 @@
 /**
- * Turn-end hints: the main agent appends `<!-- ghost: ... -->` to a reply when the user's next message is
- * predictable. The GUI shows it as ghost text with no extra model request; OpenCode's markdown renderer
- * drops HTML comments, so the marker stays invisible in the transcript.
+ * Turn-end hints: the main agent ends a reply with a CommonMark link reference definition,
+ * `[oc-ghost]: # "<next message>"`, when the user's next message is predictable. Markdown renderers drop
+ * link reference definitions, so the marker stays invisible in every client, including ones that show HTML
+ * comments literally. The GUI shows the hint as ghost text with no extra model request. The earlier
+ * `<!-- ghost: ... -->` form is still read so older replies keep working.
  */
 
 import type { Candidate } from "./types"
 
-const HINT_PATTERN = /<!--\s*ghost:\s*([\s\S]*?)\s*-->/gi
+const HINT_PATTERN =
+  /<!--\s*ghost:\s*([\s\S]*?)\s*-->|^[ \t]*\[oc-ghost\]:[ \t]*#[ \t]+"([^"\n]*)"[ \t]*$/gim
 const MAX_HINT_CHARS = 200
 
 // The marker lets the server hook recognise a request it already annotated.
 export const TURN_HINT_MARKER = "[opencode-ghost-complete]"
 
 // Not wrapped in a `<system...>` tag: opencode-acp-provider strips those blocks from user text.
-export const TURN_HINT_INSTRUCTION = `${TURN_HINT_MARKER} Silent UI note, not part of the user's request: do not mention or acknowledge it. When your reply is finished, decide whether the user's next message is highly predictable (for example you asked a yes/no question, offered a clear next step, or asked which option they want). If it is, end your reply with exactly one line \`<!-- ghost: <the user's most likely next message, in the user's language, under 80 characters> -->\`. If it is not predictable, add nothing.`
+// The blank line matters: a link reference definition cannot interrupt a paragraph.
+export const TURN_HINT_INSTRUCTION = `${TURN_HINT_MARKER} Silent UI note, not part of the user's request: do not mention or acknowledge it. When your reply is finished, decide whether the user's next message is highly predictable (for example you asked a yes/no question, offered a clear next step, or asked which option they want). If it is, end your reply with an empty line followed by exactly one line \`[oc-ghost]: # "<the user's most likely next message, in the user's language, under 80 characters, without double quotes>"\`. If it is not predictable, add nothing.`
 
 export function extractTurnHint(text: string): string | undefined {
   let last: string | undefined
   for (const match of text.matchAll(HINT_PATTERN)) {
-    last = match[1]
+    last = match[1] ?? match[2]
   }
   const hint = last?.replace(/\s+/g, " ").trim()
   if (!hint || hint.length > MAX_HINT_CHARS || hint.startsWith("<")) return undefined
@@ -32,6 +36,6 @@ export function matchTurnHint(hint: string, draft: string): Candidate[] {
 }
 
 export function stripTurnHints(text: string): string {
-  if (!text.includes("<!--")) return text
+  if (!text.includes("<!--") && !text.includes("[oc-ghost]:")) return text
   return text.replace(HINT_PATTERN, "").trim()
 }

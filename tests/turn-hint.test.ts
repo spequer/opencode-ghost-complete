@@ -18,6 +18,14 @@ describe("turn hint markers", () => {
     expect(stripTurnHints(text)).toBe("Done.\n\n要加嗎？")
   })
 
+  it("reads the link reference definition form and prefers the last hint", () => {
+    const text = '要照這個順序做嗎？\n\n[oc-ghost]: # "好，照這個順序做"'
+    expect(extractTurnHint(text)).toBe("好，照這個順序做")
+    expect(stripTurnHints(text)).toBe("要照這個順序做嗎？")
+    expect(extractTurnHint('<!-- ghost: old -->\n\n[oc-ghost]: # "new"')).toBe("new")
+    expect(extractTurnHint('see [oc-ghost]: # "inline" in a sentence')).toBeUndefined()
+  })
+
   it("ignores missing, empty and oversized hints", () => {
     expect(extractTurnHint("plain reply")).toBeUndefined()
     expect(extractTurnHint("<!-- ghost:   -->")).toBeUndefined()
