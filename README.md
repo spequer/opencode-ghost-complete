@@ -1,5 +1,7 @@
 # opencode-ghost-complete
 
+> **This is the OpenCode 2.5 line (`0.0.x`, npm dist-tag `opencode-2.5`).** OpenCode 2.6.3 and later need `0.1.x` and up (the default `latest`), built for the 2.6 Psychoscript GUI runtime; see the `main` branch. On OpenCode 2.5.1, install this line with `"package": "opencode-ghost-complete@opencode-2.5"`.
+
 Native inline ghost-text prompt autocomplete + Vim-style multi-candidate cycling (`Ctrl+N` / `Ctrl+P` + `Tab`) for **OpenCode Desktop & Web GUI**.
 
 Unlike generic external autocomplete tools, `opencode-ghost-complete` runs natively as an OpenCode V2 plugin, a GUI part (`./gui-experimental`) plus a small server part (`./server`): **zero external endpoints or API keys to configure**. It reads the active session's synced context directly from OpenCode's reactive store and generates completions through the **same OpenCode server & provider route** (`session.generate` / `experimental.generate.text`) — working seamlessly across both local workspaces and Remote SSH servers.
@@ -40,7 +42,7 @@ Command Palette actions are also registered under **Prompt**:
   "$schema": "https://opencode.ai/config.json",
   "plugins": [
     {
-      "package": "opencode-ghost-complete"
+      "package": "opencode-ghost-complete@opencode-2.5"
     }
   ]
 }
