@@ -2,7 +2,7 @@
 
 Turn-end ghost text for the **OpenCode Desktop** composer: when a reply ends with a question or a clear next step, the agent's guess at your next message appears as gray text in the empty composer, and `Tab` accepts it. No extra model request is made, and in the OpenCode mobile app the same suggestion shows up as a code block you can copy with one tap.
 
-Requires OpenCode **2.6.3 or later** (the Psychoscript GUI plugin runtime).
+Requires OpenCode **2.6.3 or later** (the Psychoscript GUI plugin runtime). For OpenCode 2.5.1, use the `0.0.x` line from the [`opencode-2.5`](https://github.com/spequer/opencode-ghost-complete/tree/opencode-2.5) branch: `"package": "opencode-ghost-complete@opencode-2.5"`.
 
 ## How it works
 
