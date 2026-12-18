@@ -22,9 +22,18 @@ export = plugin.defineWindow((ctx) => {
   // Esc hides the hint for the draft it was pressed on, until the draft or the turn changes.
   let dismissedKey: string | undefined
 
+  // Desktop's plugin console is not on disk, so debug traces also go to a store, which the app saves to its database.
+  const debugTrace = Store.Value<string[]>("debug-trace", [])
   const trace = (message: string, detail?: Record<string, unknown>) => {
-    if (config.debug) console.info(`[opencode-ghost-complete] ${message}`, JSON.stringify(detail ?? {}))
+    if (!config.debug) return
+    const line = `${new Date().toISOString()} ${message} ${JSON.stringify(detail ?? {})}`
+    console.info(`[opencode-ghost-complete] ${line}`)
+    debugTrace.Set([...debugTrace.Get().slice(-39), line])
   }
+
+  // Hints as the oc-ghost code block render sees them, per session: the exact block text, unlike the timeline's
+  // plain-text turn summary.
+  const blockHints = new Map<string, string>()
 
   const clearGhost = () => {
     if (shownSuffix === undefined) return
@@ -38,12 +47,17 @@ export = plugin.defineWindow((ctx) => {
     const turns = Timeline.Turns(session.id)
     const last = turns[turns.length - 1]
     if (!last || last.role !== "assistant") return undefined
-    const hint = extractTurnHint(last.text)
+    const fromBlock = blockHints.get(session.id)
+    const hint =
+      extractTurnHint(last.text) ??
+      (fromBlock && (!last.text || last.text.includes(fromBlock)) ? fromBlock : undefined)
+    trace("hint", { session: session.id, lastText: last.text.slice(-120), fromBlock, hint })
     return hint ? { key: `${session.id}\0${last.messageId}`, hint } : undefined
   }
 
   const refresh = () => {
     if (!isEnabled() || !config.turnEndHint || !Composer.Active() || Composer.Composing()) {
+      trace("skip", { enabled: isEnabled(), active: Composer.Active(), composing: Composer.Composing() })
       clearGhost()
       return
     }
@@ -131,8 +145,14 @@ export = plugin.defineWindow((ctx) => {
   ctx.AddCodeBlock({
     id: "turn-hint",
     languages: ["oc-ghost"],
-    render: (_view, props) =>
-      ui.text(`↳ ${props.code.trim()}  (Tab)`, { color: "text-weaker", size: 12, px: 8, py: 2 }),
+    render: (_view, props) => {
+      const hint = props.code.trim()
+      if (!props.streaming && props.sessionId && hint && blockHints.get(props.sessionId) !== hint) {
+        blockHints.set(props.sessionId, hint)
+        scheduleRefresh()
+      }
+      return ui.text(`↳ ${hint}  (Tab)`, { color: "text-weaker", size: 12, px: 8, py: 2 })
+    },
   })
 
   scheduleRefresh()

@@ -10,3 +10,7 @@ homepage = "https://github.com/spequer/opencode-ghost-complete"
 [[stores]]
 name = "enabled"
 scope = "global"
+
+[[stores]]
+name = "debug-trace"
+scope = "global"
