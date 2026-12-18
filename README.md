@@ -136,5 +136,3 @@ npm run check   # runs typecheck, build (dist/gui-experimental.cjs + dist/server
 - [ ] After mounting, `opencode.log` shows the plugin's `entrypoint` as `dist/server.js`.
 - [ ] With `turnEndHint` on, after the agent ends a reply with a yes/no question, the empty composer shows its `<!-- ghost: ... -->` hint as gray text and the marker itself is not visible in the transcript.
 - [ ] Opening a Remote SSH workspace tab loads completions through that remote server's session context and models.
-
-See [`PLAN.md`](./PLAN.md) for architecture details and design decisions.

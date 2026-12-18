@@ -13,9 +13,12 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/<owner>/opencode-ghost-complete.git"
+    "url": "https://github.com/spequer/opencode-ghost-complete.git"
   },
-  "homepage": "https://github.com/<owner>/opencode-ghost-complete#readme",
+  "homepage": "https://github.com/spequer/opencode-ghost-complete#readme",
+  "bugs": {
+    "url": "https://github.com/spequer/opencode-ghost-complete/issues"
+  },
   "engines": {
     "node": ">=20.0.0"
   },
@@ -37,7 +40,8 @@
     "build": "node scripts/build.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "check": "npm run typecheck && npm run build && npm run test"
+    "check": "npm run typecheck && npm run build && npm run test",
+    "prepublishOnly": "npm run check"
   },
   "devDependencies": {
     "@opencode/client": "^2.5.1",
