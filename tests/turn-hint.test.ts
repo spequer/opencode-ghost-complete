@@ -7,6 +7,8 @@ import { extractPlainMessages } from "../src/session-bridge"
 import {
   TURN_HINT_INSTRUCTION,
   extractTurnHint,
+  hintFromMessages,
+  isUsableHint,
   matchTurnHint,
   stripTurnHints,
 } from "../src/turn-hint"
@@ -16,6 +18,12 @@ describe("turn hint markers", () => {
     const text = "Done.\n\n要加嗎？\n<!-- ghost: 好，幫我加 -->"
     expect(extractTurnHint(text)).toBe("好，幫我加")
     expect(stripTurnHints(text)).toBe("Done.\n\n要加嗎？")
+  })
+
+  it("reads the oc-ghost code block wrapped in an HTML comment", () => {
+    const text = "要試嗎？\n\n<!--\n```oc-ghost\n好，試試看\n```\n-->"
+    expect(extractTurnHint(text)).toBe("好，試試看")
+    expect(stripTurnHints(text)).toBe("要試嗎？")
   })
 
   it("reads the oc-ghost code block form", () => {
@@ -85,6 +93,58 @@ describe("appendTurnHint", () => {
     appendTurnHint(event)
     expect(event.messages[2]!.content).toHaveLength(2)
   })
+})
+
+describe("hintFromMessages", () => {
+  const assistant = (created: number, text: string) => ({
+    type: "assistant",
+    time: { created },
+    content: [{ type: "text", text }],
+  })
+  const user = (created: number) => ({ type: "user", time: { created }, text: "hi" })
+
+  it("reads the hint of the newest message when the assistant spoke last", () => {
+    const hint = "<!--\n```oc-ghost\n好\n```\n-->"
+    expect(hintFromMessages([assistant(3, `ok${hint}`), user(2), { type: "idle" }, assistant(1, "x")])).toBe("好")
+    expect(hintFromMessages([user(4), assistant(3, `ok${hint}`)])).toBeUndefined()
+    expect(hintFromMessages([])).toBeUndefined()
+  })
+})
+
+describe("isUsableHint", () => {
+  it("keeps short replies in the user's voice", () => {
+    for (const hint of ["好，照這個建議改", "run the tests", "yes, go ahead.", "commit this", "先發 npm"]) {
+      expect(isUsableHint(hint)).toBe(true)
+    }
+  })
+
+  it("rejects meta text, evaluations, questions, assistant voice, formatting and multiple sentences", () => {
+    for (const hint of [
+      "none",
+      "沒有建議",
+      "thanks!",
+      "看起來不錯",
+      "要不要先跑測試？",
+      "what about tests?",
+      "Let me run the tests",
+      "我來處理",
+      "run **all** tests",
+      "Run the tests. Then commit.",
+      "好。再來 push",
+    ]) {
+      expect(isUsableHint(hint)).toBe(false)
+    }
+  })
+
+  it("is applied by extractTurnHint", () => {
+    expect(extractTurnHint("done\n\n```oc-ghost\n沒有建議\n```")).toBeUndefined()
+    expect(extractTurnHint("done\n\n```oc-ghost\n跑測試\n```")).toBe("跑測試")
+  })
+})
+
+it("keeps the instruction format the GUI parses", () => {
+  expect(TURN_HINT_INSTRUCTION).toContain("three backticks immediately followed by oc-ghost")
+  expect(TURN_HINT_INSTRUCTION).toContain("I was just about to type that")
 })
 
 describe("extractPlainMessages turn hints", () => {
