@@ -82,6 +82,11 @@ export function setupGhostComplete(ctx: Context, prefs?: PrefsStore): () => void
   const isMac = detectMac(ctx)
   const manualShortcut = parseShortcut(baseConfig.manualTriggerKey)
 
+  // Goes to the window console, which OpenCode Desktop also writes to renderer.log.
+  const trace = (message: string, detail?: Record<string, unknown>) => {
+    if (baseConfig.debug) console.info(`[opencode-ghost-complete] ${message}`, JSON.stringify(detail ?? {}))
+  }
+
   const [localEnabled, setLocalEnabled] = createSignal(baseConfig.enabled)
   const enabled = (): boolean => prefs?.value.enabled ?? localEnabled()
   const setEnabled = (next: boolean): void => {
@@ -370,12 +375,14 @@ export function setupGhostComplete(ctx: Context, prefs?: PrefsStore): () => void
   }) => {
     const cfg = getRuntimeConfig()
     if (!cfg.enabled || composing) {
+      trace("hide: disabled or composing", { enabled: cfg.enabled, composing })
       hideGhost({ cancelLlm: true })
       return
     }
 
     const snapshot = currentSnapshot
     if (!snapshot || !currentActivity.isIdle || currentActivity.hasBlockingPrompt) {
+      trace("hide: no snapshot or not idle", { hasSnapshot: !!snapshot, ...currentActivity })
       hideGhost({ cancelLlm: true })
       return
     }
@@ -383,6 +390,7 @@ export function setupGhostComplete(ctx: Context, prefs?: PrefsStore): () => void
     const composerFocused = ctx.screen.current()?.composer.focused()
     const editor = findFocusedComposer(composerFocused)
     if (!editor) {
+      trace("hide: composer not focused", { composerFocused })
       hideGhost({ cancelLlm: false })
       return
     }
@@ -393,17 +401,20 @@ export function setupGhostComplete(ctx: Context, prefs?: PrefsStore): () => void
     predictor.cancelIfDiverged(snapshot.sessionKey, snapshot.revision, draft)
 
     if (isNativeMenuOpen(draft, editor)) {
+      trace("hide: native menu open", { draft })
       hideGhost({ cancelLlm: true })
       return
     }
 
     if (draft.length > 0 && !isCaretAtEnd(editor)) {
+      trace("hide: caret not at end", { draft })
       hideGhost({ cancelLlm: true })
       return
     }
 
     const sig = `${snapshot.sessionKey}\0${snapshot.revision}\0${draft}`
     if (!options.manual && dismissedSignature === sig) {
+      trace("hide: dismissed with Esc", { draft })
       hideGhost({ cancelLlm: false })
       return
     }
@@ -438,6 +449,14 @@ export function setupGhostComplete(ctx: Context, prefs?: PrefsStore): () => void
         : []
 
     const immediate = mergeCandidates([...hinted, ...cached], vocabCandidates, cfg.maxCandidates)
+    trace("evaluate", {
+      draft: JSON.stringify(draft),
+      turnHint: snapshot.turnHint,
+      hinted: hinted.length,
+      cached: cached.length,
+      vocab: vocabCandidates.length,
+      revision: snapshot.revision,
+    })
     setCandidates(immediate, true)
 
     if (!options.allowLlm) return
@@ -644,11 +663,15 @@ export function setupGhostComplete(ctx: Context, prefs?: PrefsStore): () => void
   const onFocusOut = (event: FocusEvent) => {
     const next = event.relatedTarget instanceof Element ? event.relatedTarget : null
     if (next && next.closest("[data-oc-ghost-root]")) return
+    trace("hide: focus out")
     hideGhost({ cancelLlm: false })
   }
 
   const onInput = (event: Event) => {
-    if (suppressInputOnce || composing) return
+    if (suppressInputOnce || composing) {
+      trace("input skipped", { suppressInputOnce, composing })
+      return
+    }
     const target = event.target instanceof Element ? event.target : null
     const host =
       target?.closest<HTMLElement>("[contenteditable='true'], [contenteditable='']") ?? null
@@ -688,7 +711,10 @@ export function setupGhostComplete(ctx: Context, prefs?: PrefsStore): () => void
     onAcceptWord: () => acceptNextWord(),
     onCycleNext: () => cycleCandidate(1),
     onCyclePrev: () => cycleCandidate(-1),
-    onDismiss: () => hideGhost({ cancelLlm: true, markDismissed: true }),
+    onDismiss: () => {
+      trace("dismiss key")
+      hideGhost({ cancelLlm: true, markDismissed: true })
+    },
     onManualTrigger: () => evaluateCurrentDraft({ allowLlm: true, manual: true }),
     onCompositionChange: (state) => {
       composing = state
