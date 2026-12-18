@@ -77,7 +77,7 @@ Then add the **plugin root directory** (not a file inside it) to `plugins`, as a
 }
 ```
 
-Cost of `turnEndHint`: a few dozen input tokens per request, plus one short code block when the agent leaves a hint. The agent may not always leave one.
+Cost of `turnEndHint`: about 250 input tokens per request, plus one short code block when the agent leaves a hint. The criteria follow Claude Code's own prompt-suggestion prompt (predict what the user would type, not what they should do; stay silent when the next step is not obvious), and the GUI drops hints Claude Code would reject: meta text, evaluations, questions, the assistant's own voice, formatting, and multiple sentences. The agent may not always leave one.
 
 ## Not yet ported from the 2.5 version
 
