@@ -17,6 +17,12 @@ describe("turn hint markers", () => {
     expect(stripTurnHints(text)).toBe("Done.\n\n要加嗎？")
   })
 
+  it("reads the oc-ghost code block wrapped in an HTML comment", () => {
+    const text = "要試嗎？\n\n<!--\n```oc-ghost\n好，試試看\n```\n-->"
+    expect(extractTurnHint(text)).toBe("好，試試看")
+    expect(stripTurnHints(text)).toBe("要試嗎？")
+  })
+
   it("reads the oc-ghost code block form", () => {
     const text = "要照這個順序做嗎？\n\n```oc-ghost\n好，照這個順序做\n```"
     expect(extractTurnHint(text)).toBe("好，照這個順序做")
