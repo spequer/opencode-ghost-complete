@@ -42,6 +42,7 @@ describe("parseConfig", () => {
       typingOnSubprocessProviders: "auto",
       emptyGuessOnSubprocessProviders: "auto",
       manualTriggerKey: "Ctrl+Space",
+      showComposerToggle: false,
     })
 
     expect(cfg.model).toEqual({ providerID: "openai", id: "gpt-4o-mini" })
@@ -55,6 +56,7 @@ describe("parseConfig", () => {
     expect(cfg.typingOnSubprocessProviders).toBe("auto")
     expect(cfg.emptyGuessOnSubprocessProviders).toBe("auto")
     expect(cfg.manualTriggerKey).toBe("Ctrl+Space")
+    expect(cfg.showComposerToggle).toBe(false)
   })
 })
 

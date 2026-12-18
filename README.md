@@ -91,10 +91,14 @@ Then add the **plugin root directory** (not `dist/gui-experimental.cjs` — Open
     "minPrefixChars": 2,
     "recentMessages": 6,
     "enableEmptyPromptGuess": true,
-    "manualTriggerKey": "Alt+/"
+    "manualTriggerKey": "Alt+/",
+    "showComposerToggle": true                // "Ghost" on/off pill above the composer
   }
 }
 ```
+
+**Composer on/off toggle:**
+A `Ghost` pill sits in the pill row right above the composer (OpenCode's `ComposerPill` slot; the 2.5.1 plugin API has no slot inside the input box itself). Click it to turn completions on or off: a green check means on, a ban sign means off. The choice is saved app-wide (`Store.global`, key `plugin.<id>.prefs`) and survives restarts; once you have clicked it, it overrides `options.enabled`. The palette command `Ghost Complete: Enable/Disable` flips the same setting. Set `"showComposerToggle": false` to hide the pill.
 
 **Subprocess provider cost note (`acp-*`, `claude-agent`):**
 Each automatic completion on a subprocess agent provider spawns a disposable agent turn (~2–5s) and consumes one request against your subscription quota. To avoid surprise quota usage, both `typingOnSubprocessProviders` and `emptyGuessOnSubprocessProviders` default to `"manual"`:
@@ -119,6 +123,7 @@ npm run check   # runs typecheck, build (dist/gui-experimental.cjs), and vitest
 - [ ] During CJK IME composition (Bopomofo / Pinyin), no keystrokes are swallowed or corrupted.
 - [ ] Typing `@` or `/` immediately hides ghost text and yields to OpenCode's native mention/command menu.
 - [ ] Pressing `Enter` (or `Shift+Enter`) dismisses ghost text and sends/breaks line normally without being intercepted.
+- [ ] Clicking the `Ghost` pill above the composer toggles completions (check ↔ ban icon), and the state persists after restarting OpenCode Desktop.
 - [ ] Opening a Remote SSH workspace tab loads completions through that remote server's session context and models.
 
 See [`PLAN.md`](./PLAN.md) for architecture details and design decisions.

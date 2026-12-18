@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { readFileSync } from "node:fs"
+import { createRequire } from "node:module"
 import { resolve } from "node:path"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { parseShortcut } from "../src/config"
@@ -323,10 +324,15 @@ describe("OpenCode Desktop host CJS bundle compatibility", () => {
         return {
           Plugin: { define: <T>(def: T) => def },
           Command: { kind: "registry", id: "command" },
+          ComposerPill: { kind: "registry", id: "composer.pill" },
           Style: { kind: "registry", id: "style" },
+          Store: {
+            global: (schema: unknown, initial: unknown) => ({ scope: "global", schema, initial }),
+          },
           createKeyed: () => undefined,
         }
       }
+      if (id === "effect") return createRequire(import.meta.url)("effect")
       if (id === "solid-js") {
         return {
           createSignal: <T>(v: T) => {
@@ -344,13 +350,35 @@ describe("OpenCode Desktop host CJS bundle compatibility", () => {
     const runner = new Function("require", "module", "exports", code)
     runner(hostRequire, mod, mod.exports)
 
-    const def = mod.exports.default as { setup?: (ctx: unknown) => unknown }
+    const def = mod.exports.default as {
+      setup?: (ctx: unknown) => unknown
+      stores?: { prefs?: { scope: string; initial: unknown } }
+    }
     expect(typeof def?.setup).toBe("function")
+    expect(def.stores?.prefs).toMatchObject({ scope: "global", initial: { enabled: null } })
+
+    type Pill = { id: string; show: () => { label: string; icon?: string; run?: () => void } }
+    const pills: Pill[] = []
+    let stored: { enabled: boolean | null } = { enabled: null }
+    const prefs = {
+      get value() {
+        return stored
+      },
+      ready: () => true,
+      set: (next: { enabled: boolean | null }) => {
+        stored = next
+      },
+      update: () => undefined,
+    }
 
     const mockCtx = {
       options: {},
+      stores: { prefs },
       signal: new AbortController().signal,
-      add: () => () => undefined,
+      add: (registry: { id: string }, item: unknown) => {
+        if (registry.id === "composer.pill") pills.push(item as Pill)
+        return () => undefined
+      },
       appearance: { mode: () => "dark" },
       sessions: { current: () => undefined },
       screen: { current: () => undefined },
@@ -359,6 +387,15 @@ describe("OpenCode Desktop host CJS bundle compatibility", () => {
     }
 
     const cleanup = def.setup!(mockCtx)
+
+    expect(pills).toHaveLength(1)
+    const pill = pills[0]!
+    expect(pill.show().icon).toBe("circle-check")
+    pill.show().run!()
+    expect(stored.enabled).toBe(false)
+    expect(pill.show().icon).toBe("circle-ban-sign")
+    pill.show().run!()
+    expect(stored.enabled).toBe(true)
     // OpenCode host rejects Promises / thenables returned from setup().
     expect(typeof cleanup).toBe("function")
     expect((cleanup as { then?: unknown }).then).toBeUndefined()

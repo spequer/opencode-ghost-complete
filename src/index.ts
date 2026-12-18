@@ -1,11 +1,16 @@
 import {
   Command,
+  ComposerPill,
   Plugin,
+  Store,
   Style,
   createKeyed,
+  type ComposerPillView,
   type Context,
   type MountedSession,
+  type Persisted,
 } from "@opencode/plugin/gui"
+import { Schema } from "effect"
 import { createEffect, createSignal, onCleanup } from "solid-js"
 import { parseConfig, parseShortcut } from "./config"
 import {
@@ -61,12 +66,22 @@ function detectMac(ctx: Context): boolean {
   return false
 }
 
-export function setupGhostComplete(ctx: Context): () => void {
+// `enabled: null` means the user never flipped the composer toggle, so `options.enabled` still decides.
+const PrefsSchema = Schema.Struct({ enabled: Schema.NullOr(Schema.Boolean) })
+type Prefs = typeof PrefsSchema.Type
+export type PrefsStore = Persisted<Prefs, Prefs>
+
+export function setupGhostComplete(ctx: Context, prefs?: PrefsStore): () => void {
   const baseConfig = parseConfig(ctx.options)
   const isMac = detectMac(ctx)
   const manualShortcut = parseShortcut(baseConfig.manualTriggerKey)
 
-  const [enabled, setEnabled] = createSignal(baseConfig.enabled)
+  const [localEnabled, setLocalEnabled] = createSignal(baseConfig.enabled)
+  const enabled = (): boolean => prefs?.value.enabled ?? localEnabled()
+  const setEnabled = (next: boolean): void => {
+    if (prefs) prefs.set({ enabled: next })
+    else setLocalEnabled(next)
+  }
   const [displayMode, setDisplayMode] = createSignal<DisplayMode>(baseConfig.displayMode)
 
   const getRuntimeConfig = (): GhostCompleteConfig => ({
@@ -649,6 +664,13 @@ export function setupGhostComplete(ctx: Context): () => void {
     },
   })
 
+  const toggleEnabled = (): boolean => {
+    const next = !enabled()
+    setEnabled(next)
+    if (!next) hideGhost({ cancelLlm: true })
+    return next
+  }
+
   // Command palette entries.
   const removeToggleCmd = ctx.add(
     Command,
@@ -659,15 +681,34 @@ export function setupGhostComplete(ctx: Context): () => void {
       keywords: "ghost autocomplete suggestion complete",
       section: "prompt",
       run: () => {
-        const next = !enabled()
-        setEnabled(next)
-        if (!next) hideGhost({ cancelLlm: true })
+        const next = toggleEnabled()
         ctx.toast.show({
           title: next ? "Ghost Complete enabled" : "Ghost Complete disabled",
         })
       },
     }),
   )
+
+  const removeComposerToggle = baseConfig.showComposerToggle
+    ? ctx.add(ComposerPill, {
+        id: "toggle",
+        order: 100,
+        show: (): ComposerPillView => {
+          const on = enabled()
+          return {
+            label: "Ghost",
+            icon: on ? "circle-check" : "circle-ban-sign",
+            tone: on ? "success" : undefined,
+            title: on
+              ? "Ghost Complete: on (click to disable)"
+              : "Ghost Complete: off (click to enable)",
+            run: () => {
+              toggleEnabled()
+            },
+          }
+        },
+      })
+    : () => undefined
 
   const removeModeCmd = ctx.add(
     Command,
@@ -722,6 +763,7 @@ export function setupGhostComplete(ctx: Context): () => void {
     window.removeEventListener("resize", scheduleReposition)
     window.removeEventListener("scroll", scheduleReposition, true)
     removeToggleCmd()
+    removeComposerToggle()
     removeModeCmd()
     removeTriggerCmd()
     removeStyle()
@@ -732,7 +774,10 @@ export function setupGhostComplete(ctx: Context): () => void {
 }
 
 export default Plugin.define({
+  stores: {
+    prefs: Store.global(PrefsSchema, { enabled: null }),
+  },
   setup(ctx) {
-    return setupGhostComplete(ctx)
+    return setupGhostComplete(ctx, ctx.stores.prefs)
   },
 })
