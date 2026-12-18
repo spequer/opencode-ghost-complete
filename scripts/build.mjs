@@ -32,3 +32,17 @@ await build({
   minify: false,
   logLevel: "info",
 })
+
+// The server part runs in the OpenCode server (Bun) as an ES module; the host provides @opencode/plugin.
+await build({
+  entryPoints: [resolve(root, "src/server.ts")],
+  outfile: resolve(root, "dist/server.js"),
+  bundle: true,
+  format: "esm",
+  platform: "node",
+  target: "es2022",
+  external: ["@opencode/plugin", "@opencode/plugin/*", "effect"],
+  sourcemap: false,
+  minify: false,
+  logLevel: "info",
+})

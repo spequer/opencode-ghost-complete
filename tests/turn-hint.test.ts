@@ -1,0 +1,62 @@
+import { describe, expect, it, vi } from "vitest"
+
+vi.mock("@opencode/plugin", () => ({ Plugin: { define: <T>(def: T) => def } }))
+
+import { appendTurnHint } from "../src/server"
+import { extractPlainMessages } from "../src/session-bridge"
+import { TURN_HINT_INSTRUCTION, extractTurnHint, stripTurnHints } from "../src/turn-hint"
+
+describe("turn hint markers", () => {
+  it("extracts the last hint and strips every marker", () => {
+    const text = "Done.\n\n要加嗎？\n<!-- ghost: 好，幫我加 -->"
+    expect(extractTurnHint(text)).toBe("好，幫我加")
+    expect(stripTurnHints(text)).toBe("Done.\n\n要加嗎？")
+  })
+
+  it("ignores missing, empty and oversized hints", () => {
+    expect(extractTurnHint("plain reply")).toBeUndefined()
+    expect(extractTurnHint("<!-- ghost:   -->")).toBeUndefined()
+    expect(extractTurnHint(`<!-- ghost: ${"x".repeat(300)} -->`)).toBeUndefined()
+    expect(extractTurnHint("<!-- unrelated comment -->")).toBeUndefined()
+  })
+})
+
+describe("appendTurnHint", () => {
+  it("adds the instruction to the latest user message once", () => {
+    const event = {
+      messages: [
+        { role: "user", content: [{ type: "text", text: "first" }] },
+        { role: "assistant", content: [{ type: "text", text: "reply" }] },
+        { role: "user", content: "second" },
+        { role: "tool", content: [] },
+      ],
+    }
+    appendTurnHint(event)
+    expect(event.messages[2]!.content).toEqual([
+      { type: "text", text: "second" },
+      { type: "text", text: TURN_HINT_INSTRUCTION },
+    ])
+    expect(event.messages[0]!.content).toEqual([{ type: "text", text: "first" }])
+
+    appendTurnHint(event)
+    expect(event.messages[2]!.content).toHaveLength(2)
+  })
+})
+
+describe("extractPlainMessages turn hints", () => {
+  const assistant = (id: string, text: string) =>
+    ({ id, type: "assistant", content: [{ type: "text", text }], time: { created: 1 } }) as never
+  const user = (id: string, text: string) => ({ id, type: "user", text, time: { created: 1 } }) as never
+
+  it("reports the hint only when the assistant spoke last, without the marker in the text", () => {
+    const withHint = extractPlainMessages([user("u1", "hi"), assistant("a1", "Add it?\n<!-- ghost: yes -->")], 6)
+    expect(withHint.turnHint).toBe("yes")
+    expect(withHint.messages.at(-1)?.text).toBe("Add it?")
+
+    const answered = extractPlainMessages(
+      [user("u1", "hi"), assistant("a1", "Add it?\n<!-- ghost: yes -->"), user("u2", "no")],
+      6,
+    )
+    expect(answered.turnHint).toBeUndefined()
+  })
+})

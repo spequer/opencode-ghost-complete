@@ -21,6 +21,7 @@ export const DEFAULT_CONFIG: GhostCompleteConfig = {
   minPrefixChars: 2,
   recentMessages: 6,
   enableEmptyPromptGuess: true,
+  turnEndHint: true,
   manualTriggerKey: "Alt+/",
   debug: false,
 }
@@ -119,6 +120,7 @@ export function parseConfig(
       opts.enableEmptyPromptGuess,
       DEFAULT_CONFIG.enableEmptyPromptGuess,
     ),
+    turnEndHint: parseBool(opts.turnEndHint, DEFAULT_CONFIG.turnEndHint),
     manualTriggerKey,
     debug: parseBool(opts.debug, DEFAULT_CONFIG.debug),
   }

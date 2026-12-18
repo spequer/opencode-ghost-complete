@@ -21,10 +21,12 @@
   },
   "type": "module",
   "exports": {
+    "./server": "./dist/server.js",
     "./gui-experimental": "./dist/gui-experimental.cjs"
   },
   "files": [
     "dist/gui-experimental.cjs",
+    "dist/server.js",
     "LICENSE",
     "README.md"
   ],

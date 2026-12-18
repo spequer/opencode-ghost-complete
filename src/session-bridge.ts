@@ -1,5 +1,6 @@
 import type { ModelInfo, SessionMessageInfo } from "@opencode/client/promise"
 import type { MountedSession, ServerRef, SessionScreen } from "@opencode/plugin/gui"
+import { extractTurnHint, stripTurnHints } from "./turn-hint"
 import type { ModelSpec, TranscriptMessage } from "./types"
 
 export interface SessionActivity {
@@ -16,6 +17,7 @@ export interface SessionSnapshot extends SessionActivity {
   readonly extraPaths: readonly string[]
   readonly revision: string
   readonly availableModels: readonly ModelInfo[]
+  readonly turnHint: string | undefined
 }
 
 /**
@@ -45,6 +47,8 @@ export function extractPlainMessages(
   readonly extraPaths: readonly string[]
   readonly lastAssistantModel: ModelSpec | undefined
   readonly revision: string
+  /** The `<!-- ghost: ... -->` hint of the transcript's final message, when that message is the assistant's. */
+  readonly turnHint: string | undefined
 } {
   const messages: TranscriptMessage[] = []
   const extraPaths = new Set<string>()
@@ -52,6 +56,7 @@ export function extractPlainMessages(
   let lastMsgId = ""
   let lastMsgStamp = 0
   let lastTextLen = 0
+  let turnHint: string | undefined
 
   for (const msg of rawMessages) {
     if (msg.type === "user") {
@@ -65,6 +70,7 @@ export function extractPlainMessages(
         }
       }
       if (text) {
+        turnHint = undefined
         messages.push({
           id: msg.id,
           role: "user",
@@ -100,7 +106,9 @@ export function extractPlainMessages(
           textParts.push(part.text)
         }
       }
-      const joined = textParts.join("\n").trim()
+      const raw = textParts.join("\n")
+      const joined = stripTurnHints(raw).trim()
+      turnHint = extractTurnHint(raw)
       if (joined) {
         messages.push({
           id: msg.id,
@@ -123,6 +131,7 @@ export function extractPlainMessages(
     extraPaths: Array.from(extraPaths),
     lastAssistantModel,
     revision,
+    turnHint,
   }
 }
 
@@ -159,7 +168,7 @@ export function readSessionSnapshot(
   const { isIdle, hasBlockingPrompt } = readSessionActivity(session)
 
   const rawMessages = data.session.message.list(sessionID) ?? []
-  const { messages, extraPaths, lastAssistantModel, revision } = extractPlainMessages(
+  const { messages, extraPaths, lastAssistantModel, revision, turnHint } = extractPlainMessages(
     rawMessages,
     recentLimit,
   )
@@ -179,6 +188,7 @@ export function readSessionSnapshot(
     extraPaths,
     revision,
     availableModels,
+    turnHint,
   }
 }
 

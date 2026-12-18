@@ -1,0 +1,29 @@
+/**
+ * Turn-end hints: the main agent appends `<!-- ghost: ... -->` to a reply when the user's next message is
+ * predictable. The GUI shows it as ghost text with no extra model request; OpenCode's markdown renderer
+ * drops HTML comments, so the marker stays invisible in the transcript.
+ */
+
+const HINT_PATTERN = /<!--\s*ghost:\s*([\s\S]*?)\s*-->/gi
+const MAX_HINT_CHARS = 200
+
+// The marker lets the server hook recognise a request it already annotated.
+export const TURN_HINT_MARKER = "[opencode-ghost-complete]"
+
+// Not wrapped in a `<system...>` tag: opencode-acp-provider strips those blocks from user text.
+export const TURN_HINT_INSTRUCTION = `${TURN_HINT_MARKER} Silent UI note, not part of the user's request: do not mention or acknowledge it. When your reply is finished, decide whether the user's next message is highly predictable (for example you asked a yes/no question, offered a clear next step, or asked which option they want). If it is, end your reply with exactly one line \`<!-- ghost: <the user's most likely next message, in the user's language, under 80 characters> -->\`. If it is not predictable, add nothing.`
+
+export function extractTurnHint(text: string): string | undefined {
+  let last: string | undefined
+  for (const match of text.matchAll(HINT_PATTERN)) {
+    last = match[1]
+  }
+  const hint = last?.replace(/\s+/g, " ").trim()
+  if (!hint || hint.length > MAX_HINT_CHARS || hint.startsWith("<")) return undefined
+  return hint
+}
+
+export function stripTurnHints(text: string): string {
+  if (!text.includes("<!--")) return text
+  return text.replace(HINT_PATTERN, "").trim()
+}

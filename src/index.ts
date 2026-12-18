@@ -473,9 +473,18 @@ export function setupGhostComplete(ctx: Context, prefs?: PrefsStore): () => void
     }, cfg.debounceMs)
   }
 
+  const showTurnHint = (hint: string) => {
+    const composerFocused = ctx.screen.current()?.composer.focused()
+    const editor = findFocusedComposer(composerFocused) ?? findVisibleComposer()
+    if (!editor || readEditorText(editor).length > 0) return
+    activeEditor = editor
+    setCandidates([{ suffix: hint, displayText: hint, source: "hint" }], true)
+  }
+
   const triggerTurnEndGuess = (session: MountedSession) => {
     const cfg = getRuntimeConfig()
-    if (!cfg.enabled || !cfg.enableEmptyPromptGuess || ctx.signal.aborted) return
+    if (!cfg.enabled || ctx.signal.aborted) return
+    if (!cfg.enableEmptyPromptGuess && !cfg.turnEndHint) return
 
     if (turnEndTimer !== undefined) clearTimeout(turnEndTimer)
     // Wait briefly so final assistant message text and idle status settle in server.data.
@@ -496,6 +505,14 @@ export function setupGhostComplete(ctx: Context, prefs?: PrefsStore): () => void
       )
 
       if (snapshot.messages.length === 0) return
+
+      // A hint the main agent left in its reply costs nothing, so it wins over a fresh model request.
+      if (cfg.turnEndHint && snapshot.turnHint) {
+        showTurnHint(snapshot.turnHint)
+        return
+      }
+
+      if (!cfg.enableEmptyPromptGuess) return
 
       const route = resolvePredictionRoute({
         mode: "empty",

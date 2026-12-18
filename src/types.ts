@@ -2,7 +2,7 @@ export type ModelStrategy = "auto" | "session" | "small"
 export type SubprocessPolicy = "manual" | "auto"
 export type DisplayMode = "ghost" | "popup"
 export type CompletionMode = "empty" | "continue"
-export type CandidateSource = "llm" | "cache" | "vocab"
+export type CandidateSource = "llm" | "cache" | "vocab" | "hint"
 
 export interface ModelSpec {
   readonly providerID: string
@@ -23,6 +23,7 @@ export interface GhostCompleteConfig {
   readonly minPrefixChars: number
   readonly recentMessages: number
   readonly enableEmptyPromptGuess: boolean
+  readonly turnEndHint: boolean
   readonly manualTriggerKey: string
   readonly debug: boolean
 }

@@ -91,11 +91,15 @@ Then add the **plugin root directory** (not `dist/gui-experimental.cjs` — Open
     "minPrefixChars": 2,
     "recentMessages": 6,
     "enableEmptyPromptGuess": true,
+    "turnEndHint": true,                      // let the main agent leave a next-message hint (see below)
     "manualTriggerKey": "Alt+/",
     "showComposerToggle": true                // "Ghost" on/off pill above the composer
   }
 }
 ```
+
+**Turn-end hints (`turnEndHint`, default `true`):**
+The plugin's server part (`exports["./server"]`) adds a short instruction to the latest user message of every primary request (the `session.hook("context")` request only; the stored conversation is unchanged). It asks the main agent to end its reply with `<!-- ghost: <your likely next message> -->` when your next message is highly predictable, such as after a yes/no question. When the turn ends, the GUI shows that hint as ghost text in the empty composer, with no extra model request; when the reply has no hint, `Alt+/` still asks on demand. OpenCode's markdown renderer drops HTML comments, so the marker is invisible in the transcript. It works on ACP agents too because the instruction goes into user text: opencode-acp-provider drops OpenCode system parts by default. Costs: a few dozen input tokens per request and a short output line when the agent leaves a hint; the agent may not always comply. Set `"turnEndHint": false` to turn it off. Changing `package.json` `exports` requires restarting OpenCode's background service, because Bun caches package manifests.
 
 **Composer on/off toggle:**
 A `Ghost` pill sits in the pill row right above the composer (OpenCode's `ComposerPill` slot; the 2.5.1 plugin API has no slot inside the input box itself). Click it to turn completions on or off: a green check means on, a ban sign means off. The choice is saved app-wide (`Store.global`, key `plugin.<id>.prefs`) and survives restarts; once you have clicked it, it overrides `options.enabled`. The palette command `Ghost Complete: Enable/Disable` flips the same setting. The pill only appears in sessions with automatic AI completions; on a manual-only session (`acp-*` / `claude-agent` with no `model` and both subprocess policies on `"manual"`) it stays hidden, because `Alt+/` is already the on-demand switch there. Set `"showComposerToggle": false` to hide it everywhere.
@@ -124,6 +128,7 @@ npm run check   # runs typecheck, build (dist/gui-experimental.cjs), and vitest
 - [ ] Typing `@` or `/` immediately hides ghost text and yields to OpenCode's native mention/command menu.
 - [ ] Pressing `Enter` (or `Shift+Enter`) dismisses ghost text and sends/breaks line normally without being intercepted.
 - [ ] On a native HTTP provider session, clicking the `Ghost` pill above the composer toggles completions (check ↔ ban icon), and the state persists after restarting OpenCode Desktop; on a manual-only `acp-*` session the pill is hidden.
+- [ ] With `turnEndHint` on, after the agent ends a reply with a yes/no question, the empty composer shows its `<!-- ghost: ... -->` hint as gray text and the marker itself is not visible in the transcript.
 - [ ] Opening a Remote SSH workspace tab loads completions through that remote server's session context and models.
 
 See [`PLAN.md`](./PLAN.md) for architecture details and design decisions.
