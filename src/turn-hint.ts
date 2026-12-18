@@ -47,3 +47,27 @@ export function stripTurnHints(text: string): string {
   if (!text.includes("oc-ghost") && !text.includes("<!--")) return text
   return text.replace(HINT_PATTERN, "").replace(/<!--\s*-->/g, "").trim()
 }
+
+interface RawMessage {
+  readonly type?: string
+  readonly time?: { readonly created?: number }
+  readonly content?: ReadonlyArray<{ readonly type?: string; readonly text?: string }>
+}
+
+/**
+ * The hint of a session's newest message, from the server's raw `/api/session/<id>/message` list. Needed on
+ * Desktop 2.6, whose timeline summary drops HTML comments and so loses a comment-wrapped hint block.
+ */
+export function hintFromMessages(messages: readonly unknown[]): string | undefined {
+  let newest: RawMessage | undefined
+  for (const item of messages) {
+    const message = item as RawMessage
+    if (message.type !== "user" && message.type !== "assistant") continue
+    if (!newest || (message.time?.created ?? 0) > (newest.time?.created ?? 0)) newest = message
+  }
+  if (!newest || newest.type !== "assistant") return undefined
+  const text = (newest.content ?? [])
+    .map((part) => (part.type === "text" ? (part.text ?? "") : ""))
+    .join("")
+  return extractTurnHint(text)
+}

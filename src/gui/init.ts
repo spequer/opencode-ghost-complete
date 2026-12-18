@@ -5,7 +5,7 @@
 import plugin = require("@opencode/plugin")
 import ui = require("@opencode/ui")
 import { parseConfig } from "../config"
-import { extractTurnHint, matchTurnHint } from "../turn-hint"
+import { extractTurnHint, hintFromMessages, matchTurnHint } from "../turn-hint"
 
 export = plugin.defineWindow((ctx) => {
   const config = parseConfig(ctx.options)
@@ -35,6 +35,27 @@ export = plugin.defineWindow((ctx) => {
   // plain-text turn summary.
   const blockHints = new Map<string, string>()
 
+  // Hints from the server's raw messages, per session and keyed by `messagesVersion`. The timeline summary drops
+  // HTML comments, and a comment-wrapped block never reaches AddCodeBlock, so this is the source for that format.
+  const Server = ctx.GetService("Server")
+  const rawHints = new Map<string, { version: number; hint: string | undefined }>()
+  const pendingFetches = new Set<string>()
+  const fetchRawHint = async (sessionId: string, version: number) => {
+    const key = `${sessionId}\0${version}`
+    if (pendingFetches.has(key)) return
+    pendingFetches.add(key)
+    try {
+      const res = await Server.RequestAsync("GET", `/api/session/${Server.EncodeUri(sessionId)}/message?limit=6`)
+      const list: unknown[] = Array.isArray(res.json) ? res.json : (res.json?.data ?? res.json?.items ?? [])
+      const hint = res.ok ? hintFromMessages(list) : undefined
+      trace("raw", { sessionId, version, ok: res.ok, count: list.length, hint })
+      rawHints.set(sessionId, { version, hint })
+      scheduleRefresh()
+    } finally {
+      pendingFetches.delete(key)
+    }
+  }
+
   const clearGhost = () => {
     if (shownSuffix === undefined) return
     shownSuffix = undefined
@@ -48,8 +69,12 @@ export = plugin.defineWindow((ctx) => {
     const last = turns[turns.length - 1]
     if (!last || last.role !== "assistant") return undefined
     const fromBlock = blockHints.get(session.id)
+    const raw = rawHints.get(session.id)
+    if (!raw || raw.version !== session.messagesVersion) void fetchRawHint(session.id, session.messagesVersion)
+    const fromRaw = raw?.version === session.messagesVersion ? raw.hint : undefined
     const hint =
       extractTurnHint(last.text) ??
+      fromRaw ??
       (fromBlock && (!last.text || last.text.includes(fromBlock)) ? fromBlock : undefined)
     trace("hint", { session: session.id, lastText: last.text.slice(-120), fromBlock, hint })
     return hint ? { key: `${session.id}\0${last.messageId}`, hint } : undefined

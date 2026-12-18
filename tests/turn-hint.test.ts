@@ -6,6 +6,7 @@ import { appendTurnHint } from "../src/server"
 import {
   TURN_HINT_INSTRUCTION,
   extractTurnHint,
+  hintFromMessages,
   matchTurnHint,
   stripTurnHints,
 } from "../src/turn-hint"
@@ -89,5 +90,21 @@ describe("appendTurnHint", () => {
 
     appendTurnHint(event)
     expect(event.messages[2]!.content).toHaveLength(2)
+  })
+})
+
+describe("hintFromMessages", () => {
+  const assistant = (created: number, text: string) => ({
+    type: "assistant",
+    time: { created },
+    content: [{ type: "text", text }],
+  })
+  const user = (created: number) => ({ type: "user", time: { created }, text: "hi" })
+
+  it("reads the hint of the newest message when the assistant spoke last", () => {
+    const hint = "<!--\n```oc-ghost\n好\n```\n-->"
+    expect(hintFromMessages([assistant(3, `ok${hint}`), user(2), { type: "idle" }, assistant(1, "x")])).toBe("好")
+    expect(hintFromMessages([user(4), assistant(3, `ok${hint}`)])).toBeUndefined()
+    expect(hintFromMessages([])).toBeUndefined()
   })
 })
