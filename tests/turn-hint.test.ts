@@ -7,7 +7,6 @@ import {
   TURN_HINT_INSTRUCTION,
   extractTurnHint,
   hintFromMessages,
-  isUsableHint,
   matchTurnHint,
   stripTurnHints,
 } from "../src/turn-hint"
@@ -110,50 +109,20 @@ describe("hintFromMessages", () => {
   })
 })
 
-describe("isUsableHint", () => {
-  it("keeps short replies in the user's voice, including PR/issue refs, filenames, and versions", () => {
+describe("extractTurnHint pass-through", () => {
+  it("preserves questions, PR/issue refs, filenames, versions, and conversational phrasing without content filtering", () => {
     for (const hint of [
       "好，照這個建議改",
       "run the tests",
-      "yes, go ahead.",
-      "commit this",
-      "先發 npm",
       "修一下 PR #6 的 review 問題",
       "先補 PLAN.md",
       "好，我去發布 0.1.2",
-      "改 src/turn-hint.ts",
-    ]) {
-      expect(isUsableHint(hint)).toBe(true)
-    }
-  })
-
-  it("rejects meta text, evaluations, questions, assistant voice, formatting and multiple sentences", () => {
-    for (const hint of [
-      "none",
-      "沒有建議",
-      "thanks!",
-      "看起來不錯",
-      "要不要先跑測試？",
+      "DeskMini X300 2.5G + 5700G 方案也幫我細算一下，還是建議直接買 X600？",
+      "要不要我幫你跑測試？",
       "what about tests?",
-      "Let me run the tests",
-      "我來處理",
-      "run **all** tests",
-      "# Next steps",
-      "## 標題",
-      "Run the tests. Then commit.",
-      "Done! Now push.",
-      "好。再來 push",
     ]) {
-      expect(isUsableHint(hint)).toBe(false)
+      expect(extractTurnHint(`done\n\n\`\`\`oc-ghost\n${hint}\n\`\`\``)).toBe(hint)
     }
-  })
-
-  it("is applied by extractTurnHint", () => {
-    expect(extractTurnHint("done\n\n```oc-ghost\n沒有建議\n```")).toBeUndefined()
-    expect(extractTurnHint("done\n\n```oc-ghost\n跑測試\n```")).toBe("跑測試")
-    expect(extractTurnHint("done\n\n```oc-ghost\n修一下 PR #6 的 review 問題\n```")).toBe(
-      "修一下 PR #6 的 review 問題",
-    )
   })
 })
 

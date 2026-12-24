@@ -26,7 +26,7 @@ The plugin has two parts:
 
 - **GUI part** (`exports["./gui-experimental"]` → `gui/plugin.toml`, window half `gui/init.js`): when the turn ends, it reads that block and shows it with the host's `Composer.SetGhostText`. The host draws the ghost text, hides it during IME composition and clears it on edits; the plugin sets it again whenever the draft is empty or still a prefix of the suggestion, so typing along it shrinks it and clearing the draft brings it back.
 
-On Desktop the plugin renders `oc-ghost` blocks as a quiet `↳ suggestion (Tab)` line through `AddCodeBlock`. The host keeps every code block's frame and Copy button, so the block cannot be hidden completely. The mobile app runs no GUI plugins, so there the block is a regular code block with a Copy button.
+On Desktop the plugin renders `oc-ghost` blocks as a quiet `↳ suggestion (Tab)` line through `AddCodeBlock`, keeping earlier suggestions visible in the timeline for easy reference (alongside the block's Copy button). The mobile app runs no GUI plugins, so there the block is a regular code block with a Copy button.
 
 ## Keys and commands
 
@@ -83,7 +83,7 @@ Then add the **plugin root directory** (not a file inside it) to `plugins`, as a
 }
 ```
 
-Cost of `turnEndHint`: about 250 input tokens per request, plus one short code block when the agent leaves a hint. The criteria follow Claude Code's own prompt-suggestion prompt (predict what the user would type, not what they should do; stay silent when the next step is not obvious), and the GUI drops hints Claude Code would reject: meta text, evaluations, questions, the assistant's own voice, formatting, and multiple sentences. The agent may not always leave one.
+Cost of `turnEndHint`: about 250 input tokens per request, plus one short code block when the agent leaves a hint. The criteria follow Claude Code's own prompt-suggestion prompt (predict what the user would type, not what they should do; stay silent when the next step is not obvious). The agent may not always leave one.
 
 ## Not yet ported from the 2.5 version
 

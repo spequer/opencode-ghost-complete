@@ -5,7 +5,7 @@
 import plugin = require("@opencode/plugin")
 import ui = require("@opencode/ui")
 import { parseConfig } from "../config"
-import { extractTurnHint, hintFromMessages, isUsableHint, matchTurnHint } from "../turn-hint"
+import { extractTurnHint, hintFromMessages, matchTurnHint } from "../turn-hint"
 
 export = plugin.defineWindow((ctx) => {
   const config = parseConfig(ctx.options)
@@ -165,20 +165,18 @@ export = plugin.defineWindow((ctx) => {
     },
   })
 
-  // The hint block exists for clients without this GUI (the mobile app shows it with a Copy button). The host keeps
-  // the block's frame and Copy button around any render, so Desktop shows it as a quiet suggestion line instead.
+  // Render oc-ghost blocks on Desktop as a quiet suggestion line so past hints stay easy to review in the timeline
+  // (the mobile app runs no GUI plugins and shows the raw code block with a Copy button).
   ctx.AddCodeBlock({
     id: "turn-hint",
     languages: ["oc-ghost"],
     render: (_view, props) => {
       const hint = props.code.trim()
-      const usable = Boolean(hint) && isUsableHint(hint)
-      if (!props.streaming && props.sessionId && usable && blockHints.get(props.sessionId) !== hint) {
+      if (!props.streaming && props.sessionId && hint && blockHints.get(props.sessionId) !== hint) {
         blockHints.set(props.sessionId, hint)
         scheduleRefresh()
       }
-      const label = usable ? `↳ ${hint}  (Tab)` : `↳ ${hint}`
-      return ui.text(label, { color: "text-weaker", size: 12, px: 8, py: 2 })
+      return ui.text(`↳ ${hint}  (Tab)`, { color: "text-weaker", size: 12, px: 8, py: 2 })
     },
   })
 
