@@ -1,6 +1,17 @@
 # opencode-ghost-complete
 
-Turn-end ghost text for the **OpenCode Desktop** composer: when a reply ends with a question or a clear next step, the agent's guess at your next message appears as gray text in the empty composer, and `Tab` accepts it. No extra model request is made, and in the OpenCode mobile app the same suggestion shows up as a code block you can copy with one tap.
+Turn-end ghost text for the **OpenCode Desktop** composer: when a reply ends with a question or a clear next step, the agent's guess at your next message appears as gray text right inside the composer, and `Tab` accepts it. No extra model request is made, and in the OpenCode mobile app the same suggestion shows up as a code block you can copy with one tap.
+
+![Inline ghost text in the OpenCode Desktop composer, shrinking as you type and accepted with Tab](https://raw.githubusercontent.com/spequer/opencode-ghost-complete/main/docs/demo.gif)
+
+| The agent's last reply | Inline ghost suggestion |
+| --- | --- |
+| Fixed the cache invalidation bug in `src/store.ts`. The unit tests haven't been run yet. | `run the tests` |
+| All 28 tests pass and the bundle is built. Ready to commit? | `commit and push` |
+| Two options: (1) relax the regex, or (2) drop client-side filtering. Which do you prefer? | `go with option 2` |
+| Done — both npm tags are live. | *(silent: no obvious next step)* |
+
+Suggestions match the language and style of the conversation (for example English, Traditional Chinese, or mixed tech phrasing).
 
 Requires OpenCode **2.6.3 or later** (the Psychoscript GUI plugin runtime). For OpenCode 2.5.1, use the `0.0.x` line from the [`opencode-2.5`](https://github.com/spequer/opencode-ghost-complete/tree/opencode-2.5) branch: `"package": "opencode-ghost-complete@opencode-2.5"`.
 
