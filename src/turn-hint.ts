@@ -18,7 +18,7 @@ export const TURN_HINT_MARKER = "[opencode-ghost-complete]"
 
 // Not wrapped in a `<system...>` tag: opencode-acp-provider strips those blocks from user text.
 // Criteria follow Claude Code's own prompt-suggestion prompt, so every agent judges "predictable" the same way.
-export const TURN_HINT_INSTRUCTION = `${TURN_HINT_MARKER} Silent UI note, not part of the user's request: do not mention or acknowledge it. After your reply, predict what the user would naturally type next - what THEY would type, not what you think they should do. Test: would they think "I was just about to type that"? Examples: they asked to fix a bug and run tests, the bug is fixed -> "run the tests"; code was written -> "try it out"; you offered options -> the one they would likely pick; you asked whether to continue -> "yes, go ahead"; task done with an obvious follow-up -> "commit this". Never suggest: evaluations ("looks good", "thanks"), your own voice ("Let me...", "I'll..."), new ideas they did not ask about, or more than one sentence. Stay silent after an error or misunderstanding, when the next step is not obvious, or on sensitive topics. If you have a suggestion (2-12 words or a short phrase in the user's language and style, one line), end your reply with a fenced code block of exactly three lines: three backticks immediately followed by oc-ghost, then the suggestion, then three backticks. Otherwise add nothing.`
+export const TURN_HINT_INSTRUCTION = `${TURN_HINT_MARKER} Silent UI note, not part of the user's request: do not mention or acknowledge it. After your reply, predict what the user would naturally type next - what THEY would type, not what you think they should do. Test: would they think "I was just about to type that"? Examples: they asked to fix a bug and run tests, the bug is fixed -> "run the tests"; code was written -> "try it out"; you offered options -> the one they would likely pick; you asked whether to continue -> "yes, go ahead"; task done with an obvious follow-up -> "commit this". Never suggest: evaluations ("looks good", "thanks"), your own voice ("Let me...", "I'll..."), new ideas they did not ask about, more than one sentence, or repeating a suggestion you already gave in an earlier reply (such as when replying to background or schedule notifications while still waiting for the user). Stay silent after an error or misunderstanding, when the next step is not obvious, or on sensitive topics. If you have a suggestion (2-12 words or a short phrase in the user's language and style, one line), end your reply with a fenced code block of exactly three lines: three backticks immediately followed by oc-ghost, then the suggestion, then three backticks. Otherwise add nothing.`
 
 export function extractTurnHint(text: string): string | undefined {
   let last: string | undefined
@@ -56,19 +56,23 @@ interface RawMessage {
 }
 
 /**
- * The hint of a session's newest message, from the server's raw `/api/session/<id>/message` list. Needed on
- * Desktop 2.6, whose timeline summary drops HTML comments and so loses a comment-wrapped hint block.
+ * The newest hint from assistant replies since the last human user message, from the server's raw
+ * `/api/session/<id>/message` list. Walking back across synthetic notification turns keeps an earlier
+ * suggestion in the composer when a notification wakeup reply stays silent instead of repeating it.
  */
 export function hintFromMessages(messages: readonly unknown[]): string | undefined {
-  let newest: RawMessage | undefined
-  for (const item of messages) {
-    const message = item as RawMessage
-    if (message.type !== "user" && message.type !== "assistant") continue
-    if (!newest || (message.time?.created ?? 0) > (newest.time?.created ?? 0)) newest = message
+  const ordered = messages
+    .map((item) => item as RawMessage)
+    .filter((message) => message.type === "user" || message.type === "assistant")
+    .sort((a, b) => (b.time?.created ?? 0) - (a.time?.created ?? 0))
+
+  for (const message of ordered) {
+    if (message.type === "user") return undefined
+    const text = (message.content ?? [])
+      .map((part) => (part.type === "text" ? (part.text ?? "") : ""))
+      .join("")
+    const hint = extractTurnHint(text)
+    if (hint) return hint
   }
-  if (!newest || newest.type !== "assistant") return undefined
-  const text = (newest.content ?? [])
-    .map((part) => (part.type === "text" ? (part.text ?? "") : ""))
-    .join("")
-  return extractTurnHint(text)
+  return undefined
 }

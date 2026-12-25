@@ -108,7 +108,8 @@ export function extractPlainMessages(
       }
       const raw = textParts.join("\n")
       const joined = stripTurnHints(raw).trim()
-      turnHint = extractTurnHint(raw)
+      const extracted = extractTurnHint(raw)
+      if (extracted) turnHint = extracted
       if (joined) {
         messages.push({
           id: msg.id,
