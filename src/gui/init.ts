@@ -45,7 +45,7 @@ export = plugin.defineWindow((ctx) => {
     if (pendingFetches.has(key)) return
     pendingFetches.add(key)
     try {
-      const res = await Server.RequestAsync("GET", `/api/session/${Server.EncodeUri(sessionId)}/message?limit=6`)
+      const res = await Server.RequestAsync("GET", `/api/session/${Server.EncodeUri(sessionId)}/message?limit=12`)
       const list: unknown[] = Array.isArray(res.json) ? res.json : (res.json?.data ?? res.json?.items ?? [])
       const hint = res.ok ? hintFromMessages(list) : undefined
       trace("raw", { sessionId, version, ok: res.ok, count: list.length, hint })

@@ -91,6 +91,59 @@ describe("appendTurnHint", () => {
     appendTurnHint(event)
     expect(event.messages[2]!.content).toHaveLength(2)
   })
+
+  it("skips re-injecting on synthetic notifications when an assistant reply since the last human turn already left a hint", () => {
+    const event = {
+      messages: [
+        { role: "user", content: [{ type: "text", text: "check CTS" }] },
+        {
+          role: "assistant",
+          content: [{ type: "text", text: "要改 LVT 嗎？\n\n```oc-ghost\n改用 LVT 重跑\n```" }],
+        },
+        {
+          role: "user",
+          content: "舊排程通知",
+          metadata: { automation: "check-fp", trigger: "schedule" },
+        },
+      ],
+    }
+    appendTurnHint(event)
+    expect(event.messages[2]!.content).toBe("舊排程通知")
+  })
+
+  it("still appends on a synthetic notification when no earlier assistant reply since the last human turn left a hint", () => {
+    const event = {
+      messages: [
+        { role: "user", content: [{ type: "text", text: "run build in background" }] },
+        { role: "assistant", content: [{ type: "text", text: "Started background build." }] },
+        {
+          role: "user",
+          content: "Shell finished with exit code 1",
+          metadata: { source: "shell", shellID: "sh_1", jobID: "job_1" },
+        },
+      ],
+    }
+    appendTurnHint(event)
+    expect(event.messages[2]!.content).toEqual([
+      { type: "text", text: "Shell finished with exit code 1" },
+      { type: "text", text: TURN_HINT_INSTRUCTION },
+    ])
+  })
+
+  it("appends normally on a new human user message even after an earlier turn left a hint", () => {
+    const event = {
+      messages: [
+        { role: "user", content: [{ type: "text", text: "check CTS" }] },
+        {
+          role: "assistant",
+          content: [{ type: "text", text: "要改 LVT 嗎？\n\n```oc-ghost\n改用 LVT 重跑\n```" }],
+        },
+        { role: "user", content: [{ type: "text", text: "先看 timing report" }] },
+      ],
+    }
+    appendTurnHint(event)
+    expect(event.messages[2]!.content).toHaveLength(2)
+  })
 })
 
 describe("hintFromMessages", () => {
@@ -106,6 +159,15 @@ describe("hintFromMessages", () => {
     expect(hintFromMessages([assistant(3, `ok${hint}`), user(2), { type: "idle" }, assistant(1, "x")])).toBe("好")
     expect(hintFromMessages([user(4), assistant(3, `ok${hint}`)])).toBeUndefined()
     expect(hintFromMessages([])).toBeUndefined()
+  })
+
+  it("keeps an earlier assistant hint across silent synthetic notification replies until the user speaks again", () => {
+    const firstReply = assistant(3, "要改 LVT 嗎？\n\n```oc-ghost\n改用 LVT 重跑\n```")
+    const syntheticNotice = { type: "synthetic", time: { created: 4 }, text: "舊排程通知" }
+    const noticeAck = assistant(5, "(舊排程殘留通知已略過，等你的指示。)")
+
+    expect(hintFromMessages([user(1), firstReply, syntheticNotice, noticeAck])).toBe("改用 LVT 重跑")
+    expect(hintFromMessages([user(1), firstReply, syntheticNotice, noticeAck, user(6)])).toBeUndefined()
   })
 })
 
