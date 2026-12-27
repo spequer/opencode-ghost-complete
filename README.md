@@ -60,7 +60,7 @@ Command palette: **Ghost Complete: Enable / Disable**. The choice is saved app-w
 }
 ```
 
-Desktop loads GUI parts from the server it runs, so put the plugin in the global config. On first load, OpenCode asks you to approve the plugin (Settings › Extensions › Plugins).
+Desktop loads GUI parts from the server it runs, so put the plugin in the global config. On first load, OpenCode asks you to approve the plugin (Settings › Extensions › Plugins). To update an existing npm installation without restarting the service, run `opencode plugin update opencode-ghost-complete`.
 
 ### From a local checkout
 
