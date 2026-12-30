@@ -13,6 +13,7 @@ export = plugin.defineWindow((ctx) => {
   const Sessions = ctx.GetService("Sessions")
   const Timeline = ctx.GetService("Timeline")
   const Store = ctx.GetService("Store")
+  const System = ctx.GetService("System")
 
   // null until the user runs the palette toggle, so `options.enabled` still decides.
   const enabledPref = Store.Value<boolean | null>("enabled", null)
@@ -165,9 +166,41 @@ export = plugin.defineWindow((ctx) => {
     },
   })
 
-  // Render oc-ghost blocks on Desktop as a quiet suggestion line so past hints stay easy to review in the timeline
-  // (the mobile app runs no GUI plugins and shows the raw code block with a Copy button).
-  ctx.AddCodeBlock({
+  const HINT_ROW = Object.freeze({
+    w: "full" as const,
+    align: "center" as const,
+    gap: 6,
+    px: 8,
+    py: 2,
+  })
+  const HINT_TEXT = Object.freeze({
+    color: "text-weaker" as const,
+    size: 12,
+    selectable: true,
+    wrap: true,
+    grow: 1,
+    shrink: true,
+    minW: 0,
+  })
+  const COPY_BUTTON = Object.freeze({
+    role: "button" as const,
+    helpSide: "top" as const,
+    w: 24,
+    h: 24,
+    center: true,
+    radius: 6,
+    hover: "surface-hover" as const,
+    press: "surface-press" as const,
+    hoverTransition: "instant" as const,
+  })
+  const COPY_ICON = Object.freeze({ size: 14, color: "icon-weak" as const })
+  const COPIED_RESET_S = 2
+
+  const copiedPress = new Map<string, number>()
+  let codeBlock: Contribution | undefined
+  // Render oc-ghost blocks on Desktop as a quiet suggestion line with a Copy button so past hints stay easy to
+  // review and copy (the mobile app runs no GUI plugins and shows the raw code block with a Copy button).
+  codeBlock = ctx.AddCodeBlock({
     id: "turn-hint",
     languages: ["oc-ghost"],
     render: (_view, props) => {
@@ -176,7 +209,34 @@ export = plugin.defineWindow((ctx) => {
         blockHints.set(props.sessionId, hint)
         scheduleRefresh()
       }
-      return ui.text(`↳ ${hint}  (Tab)`, { color: "text-weaker", size: 12, px: 8, py: 2 })
+      if (!hint) return ui.text("", HINT_TEXT)
+      const copyKey = `${props.sessionId ?? ""}\0${hint}`
+      const copied = copiedPress.has(copyKey)
+      const tip = copied ? "Copied" : "Copy"
+      return ui.row(HINT_ROW, [
+        ui.text(`↳ ${hint}  (Tab)`, HINT_TEXT),
+        ui.row(
+          COPY_BUTTON,
+          {
+            key: "copy",
+            label: tip,
+            help: tip,
+            helpOpen: copied,
+            onPress: () => {
+              System.CopyText(hint)
+              const press = (copiedPress.get(copyKey) ?? 0) + 1
+              copiedPress.set(copyKey, press)
+              codeBlock?.Refresh()
+              task.delay(COPIED_RESET_S, () => {
+                if (copiedPress.get(copyKey) !== press) return
+                copiedPress.delete(copyKey)
+                codeBlock?.Refresh()
+              })
+            },
+          },
+          [ui.icon(copied ? "check" : "outline-copy", COPY_ICON)],
+        ),
+      ])
     },
   })
 
