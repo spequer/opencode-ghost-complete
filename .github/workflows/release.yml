@@ -73,7 +73,7 @@ jobs:
             echo "::error::$GITHUB_REF_NAME is not on main"
             exit 1
           fi
-          tarball="release-artifact/opencode-ghost-complete-${version}.tgz"
+          tarball="./release-artifact/opencode-ghost-complete-${version}.tgz"
           if [ ! -f "$tarball" ]; then
             echo "::error::Expected tarball $tarball not found"
             exit 1
