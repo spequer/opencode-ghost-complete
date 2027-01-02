@@ -189,6 +189,7 @@ describe("extractTurnHint pass-through", () => {
 })
 
 it("keeps the instruction format the GUI parses", () => {
-  expect(TURN_HINT_INSTRUCTION).toContain("three backticks immediately followed by oc-ghost")
+  expect(TURN_HINT_INSTRUCTION).toContain("line 1: ```oc-ghost")
+  expect(TURN_HINT_INSTRUCTION).toContain("do not add an extra ``` line before it")
   expect(TURN_HINT_INSTRUCTION).toContain("I was just about to type that")
 })
